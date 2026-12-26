@@ -1357,6 +1357,7 @@
         </div>`
       );
       log.scrollTop = log.scrollHeight;
+      saveLanCallHistory({type:'message', author:'Du', text:text, time:time});
       input.value = '';
       setStatus('Nachricht gesendet');
     }
@@ -1367,7 +1368,7 @@
   <script>
     window.initializeLanCallLive = function(displayName) {
       const users = document.querySelector('.users'); if (users) users.innerHTML = '';
-      const log = document.getElementById('chatLog'); if (log) log.innerHTML = '';
+      const log = document.getElementById('chatLog'); if (log) loadLanCallHistory();
       const tiles = document.querySelector('.participants');
       if (tiles) {
         const local = document.getElementById('localTile');
@@ -1479,16 +1480,30 @@
       const row = document.createElement('div'); row.className = 'message';
       row.innerHTML = `<div class="msg-avatar">${getInitials(author)}</div><div class="msg-content"><div class="msg-meta"><span class="msg-author"></span><span class="msg-time"></span></div><div class="msg-text"></div></div>`;
       row.querySelector('.msg-author').textContent = author; row.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); row.querySelector('.msg-text').innerHTML = safe;
-      log.appendChild(row); log.scrollTop = log.scrollHeight;
+      log.appendChild(row); log.scrollTop = log.scrollHeight; saveLanCallHistory({type:'message', author:String(author), text:String(text), time:row.querySelector('.msg-time').textContent});
     };
-    window.addLanCallFileCard = function(name, path) {
+    window.addLanCallFileCard = function(name, path, skipHistory) {
       const log = document.getElementById('chatLog'); if (!log) return;
       const card = document.createElement('div'); card.className = 'message file-message';
       card.innerHTML = `<div class="msg-avatar">📎</div><div class="msg-content"><div class="msg-meta"><span class="msg-author"></span><span class="msg-time"></span></div><div class="file-card"><span class="file-name"></span><button class="composer-send">Öffnen</button></div></div>`;
       card.querySelector('.msg-author').textContent = 'Datei'; card.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); card.querySelector('.file-name').textContent = name;
       card.querySelector('button').onclick = () => window.lanCallBridge && window.lanCallBridge.openFile(path);
-      log.appendChild(card); log.scrollTop = log.scrollHeight;
+      log.appendChild(card); log.scrollTop = log.scrollHeight; if (!skipHistory) saveLanCallHistory({type:'file', name:String(name), path:String(path || ''), time:card.querySelector('.msg-time').textContent});
     };
+    const LAN_HISTORY_KEY = 'lan_call_chat_history_v1';
+    function readLanCallHistory() { try { const value = JSON.parse(localStorage.getItem(LAN_HISTORY_KEY) || '[]'); return Array.isArray(value) ? value : []; } catch (e) { return []; } }
+    function saveLanCallHistory(entry) { try { const history = readLanCallHistory(); history.push(entry); while (history.length > 300) history.shift(); localStorage.setItem(LAN_HISTORY_KEY, JSON.stringify(history)); } catch (e) { /* local history is optional */ } }
+    function loadLanCallHistory() {
+      const log = document.getElementById('chatLog'); if (!log) return; log.innerHTML = '';
+      readLanCallHistory().forEach(entry => {
+        if (entry.type === 'file') { window.addLanCallFileCard(entry.name || 'Datei', entry.path || '', true); return; }
+        const row = document.createElement('div'); row.className = 'message';
+        row.innerHTML = `<div class="msg-avatar"></div><div class="msg-content"><div class="msg-meta"><span class="msg-author"></span><span class="msg-time"></span></div><div class="msg-text"></div></div>`;
+        row.querySelector('.msg-avatar').textContent = getInitials(entry.author || 'Unbekannt'); row.querySelector('.msg-author').textContent = entry.author || 'Unbekannt'; row.querySelector('.msg-time').textContent = entry.time || ''; row.querySelector('.msg-text').textContent = entry.text || '';
+        log.appendChild(row);
+      });
+      log.scrollTop = log.scrollHeight;
+    }
     const lanTransfers = new Map();
     window.addLanCallTransfer = function(id, name, total) {
       const log = document.getElementById('chatLog'); if (!log) return;
