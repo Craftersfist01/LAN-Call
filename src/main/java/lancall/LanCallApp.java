@@ -56,7 +56,7 @@ public final class LanCallApp extends Application {
                 window.setMember("lanCallBridge", new Bridge());
                 uiReady = true;
                 engine.executeScript("window.initializeLanCallLive('" + js(name) + "')");
-                network.start(this::onPeers, this::onChatPayload, this::onSpeaking, this::setStatus);
+                network.start(this::onPeers, this::onChatPayload, this::onSpeaking, this::setStatus, this::onTransfer);
             }
         });
         engine.load(Objects.requireNonNull(getClass().getResource("/lan_call_minimal_desktop_ui.html")).toExternalForm());
@@ -94,9 +94,12 @@ public final class LanCallApp extends Application {
             chooser.setMultipleMode(false);
             chooser.setVisible(true);
             if (chooser.getFile() != null && chooser.getDirectory() != null) {
-                network.sendFile(new File(chooser.getDirectory(), chooser.getFile()), selectedPeerId, name);
+                File file = new File(chooser.getDirectory(), chooser.getFile());
+                String transferId = network.sendFile(file, selectedPeerId, name);
+                if (transferId != null) runJs("window.addLanCallTransfer('" + js(transferId) + "','" + js(file.getName()) + "'," + file.length() + ")");
             }
         }
+        public void cancelFile(String transferId) { network.cancelFile(transferId); }
         public void sendFileBase64(String fileName, String dataUrl) {
             if (selectedPeerId == null) { setStatus("Bitte zuerst einen LAN-Nutzer auswählen"); return; }
             try {
@@ -123,6 +126,9 @@ public final class LanCallApp extends Application {
 
     private void onChatPayload(String payload) { if(payload.startsWith("FILE|")){String[] x=payload.split("\\|",3);if(x.length==3)runJs("window.addLanCallFileCard('"+js(x[1])+"','"+js(x[2])+"')");return;} int i = payload.indexOf('|'); if (i >= 0) { String who=payload.substring(0,i), text=payload.substring(i+1); runJs("window.addLanCallMessage('" + js(who) + "','" + js(text) + "')"); if(backgroundMode) showTrayNotification(who, text); } }
     private void onSpeaking(String id) { runJs("window.markLanCallSpeaking('" + js(id) + "')"); }
+    private void onTransfer(NetworkEngine.TransferProgress progress) {
+        runJs("window.updateLanCallTransfer('" + js(progress.id()) + "'," + progress.done() + "," + progress.total() + "," + progress.finished() + "," + progress.failed() + "," + progress.cancelled() + ")");
+    }
     private void setStatus(String text) { runJs("setStatus('" + js(text) + "')"); }
     private void runJs(String script) { if (uiReady) Platform.runLater(() -> { try { engine.executeScript(script); } catch (Exception ignored) { } }); }
     private static String js(String value) { return value.replace("\\", "\\\\").replace("'", "\\'").replace("\r", " ").replace("\n", "\\n"); }
