@@ -1,0 +1,1527 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LAN-Call</title>
+  <style>
+    /* =====================================================================
+       DESIGN TOKENS — Calm Matte Neutral Desktop Palette
+       No gloss, no neon glows, no gradients, zero visual clutter.
+       ===================================================================== */
+    :root {
+      --bg-sidebar: #111214;
+      --bg-canvas: #16171a;
+      --bg-tile: #1b1d22;
+      --bg-elevated: #202329;
+      --bg-hover: #272a32;
+
+      --border: #26282e;
+      --border-strong: #343842;
+
+      --text-primary: #eceef2;
+      --text-secondary: #a4abb8;
+      --text-muted: #6e7482;
+
+      --accent: #3b82f6;
+      --accent-hover: #2f74e8;
+
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+
+      --red: #ef4444;
+      --red-hover: #dc2626;
+      --red-soft: rgba(239, 68, 68, 0.14);
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-pill: 999px;
+
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --font-sans: system-ui, -apple-system, "Segoe UI Variable", "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input {
+      font: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      outline: none;
+    }
+
+    button {
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.12s var(--ease), background-color 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    /* Minimal scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2c3039; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3c414d; }
+
+    /* Crisp thin-stroke inline SVG icon system (Lucide style) */
+    .icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .icon-sm { width: 15px; height: 15px; }
+
+    /* =====================================================================
+       APP SHELL (100vw × 100vh, fits cleanly down to 760×520)
+       ===================================================================== */
+    .app {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 256px 1fr;
+      grid-template-rows: 1fr 28px;
+      background: var(--bg-canvas);
+    }
+
+    /* =====================================================================
+       SIDEBAR
+       ===================================================================== */
+    .sidebar {
+      grid-row: 1 / 2;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Pure typography header (no logo icon, no badges) */
+    .sidebar-header {
+      height: 54px;
+      padding: 0 18px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .sidebar-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Refresh Button */
+    .refresh-btn {
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-tile);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .refresh-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to   { transform: rotate(360deg); }
+    }
+
+    .refresh-btn.is-spinning .sync-icon {
+      animation: spin 0.6s var(--ease);
+    }
+
+    /* Section Heading */
+    .section-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      padding: 0 6px;
+      margin-bottom: 8px;
+    }
+
+    /* People List */
+    .users {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .user {
+      height: 40px;
+      padding: 0 10px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text-secondary);
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+    }
+
+    .user:hover {
+      background: var(--bg-tile);
+      color: var(--text-primary);
+    }
+
+    .user.selected {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+    }
+
+    .user-avatar-sm {
+      position: relative;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #252830;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+
+    .user-dot {
+      position: absolute;
+      right: -1px;
+      bottom: -1px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      border: 2px solid var(--bg-sidebar);
+    }
+
+    .user-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Noise Filter Switch */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 6px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      transition: background-color 0.15s var(--ease);
+    }
+
+    .filter-row:hover {
+      background: var(--bg-tile);
+    }
+
+    .filter-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .switch {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      flex-shrink: 0;
+    }
+
+    .switch input#filter {
+      position: absolute;
+      opacity: 0;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+
+    .switch-track {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: var(--radius-pill);
+      background: #2c303a;
+      transition: background-color 0.2s var(--ease);
+      position: relative;
+    }
+
+    .switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #d4d8e0;
+      transition: transform 0.22s var(--ease), background-color 0.2s var(--ease);
+    }
+
+    .switch input#filter:checked + .switch-track {
+      background: var(--accent);
+    }
+
+    .switch input#filter:checked + .switch-track::after {
+      transform: translateX(15px);
+      background: #ffffff;
+    }
+
+    /* Bottom Profile Dock */
+    .profile {
+      padding: 14px;
+      border-top: 1px solid var(--border);
+      background: #0e0f11;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .profile-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .avatar-upload-wrap {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+    }
+
+    .avatar-btn {
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .avatar-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .avatar-btn img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .avatar-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 13, 16, 0.72);
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      opacity: 0;
+      transition: opacity 0.16s var(--ease);
+    }
+
+    .avatar-btn:hover .avatar-overlay {
+      opacity: 1;
+    }
+
+    .avatar-reset {
+      position: absolute;
+      top: -3px;
+      right: -3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2c303a;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      display: none;
+      place-items: center;
+      font-size: 11px;
+      line-height: 1;
+    }
+
+    .avatar-reset.visible {
+      display: grid;
+    }
+
+    .avatar-reset:hover {
+      background: var(--red);
+      border-color: var(--red);
+      color: #ffffff;
+    }
+
+    .profile-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .name-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      padding-left: 4px;
+    }
+
+    input#name {
+      width: 100%;
+      padding: 3px 6px;
+      border-radius: var(--radius-sm);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: transparent;
+      border: 1px solid transparent;
+      transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease);
+    }
+
+    input#name:hover {
+      background: var(--bg-tile);
+    }
+
+    input#name:focus {
+      background: var(--bg-canvas);
+      border-color: var(--border-strong);
+    }
+
+    .profile-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .audio-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: var(--radius-md);
+      background: var(--bg-tile);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .audio-btn:hover {
+      background: var(--bg-elevated);
+      border-color: var(--border-strong);
+      color: var(--text-primary);
+    }
+
+    .audio-btn.muted-state {
+      background: var(--red-soft);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: var(--red);
+    }
+
+    /* =====================================================================
+       MAIN AREA & ULTRA-CLEAN TOPBAR
+       ===================================================================== */
+    .main {
+      grid-row: 1 / 2;
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: 54px 1fr;
+      background: var(--bg-canvas);
+    }
+
+    .topbar {
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-canvas);
+    }
+
+    /* Sliding Pill Segmented Tabs */
+    .tabs {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      background: var(--bg-sidebar);
+      border: 1px solid var(--border);
+    }
+
+    .tab-indicator {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      transition: transform 0.26s var(--ease);
+      pointer-events: none;
+    }
+
+    .tabs[data-active-index="1"] .tab-indicator {
+      transform: translateX(100%);
+    }
+
+    .tab {
+      position: relative;
+      z-index: 1;
+      height: 30px;
+      min-width: 112px;
+      padding: 0 14px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .tab:hover {
+      color: var(--text-secondary);
+    }
+
+    .tab.active {
+      color: var(--text-primary);
+    }
+
+    /* =====================================================================
+       VIEWS CONTAINER (Cross-fade + subtle upward slide)
+       ===================================================================== */
+    .views-wrap {
+      position: relative;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .view {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity 0.2s var(--ease), transform 0.26s var(--ease), visibility 0s linear 0.2s;
+    }
+
+    .view.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0);
+      transition: opacity 0.22s var(--ease), transform 0.26s var(--ease), visibility 0s linear 0s;
+    }
+
+    /* =====================================================================
+       VOICE VIEW (#voice)
+       ===================================================================== */
+    .participants {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      align-content: center;
+      justify-content: center;
+      gap: 18px;
+    }
+
+    .participant {
+      position: relative;
+      width: 220px;
+      height: 196px;
+      padding: 22px 16px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-tile);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: border-color 0.18s var(--ease), background-color 0.18s var(--ease), transform 0.16s var(--ease);
+    }
+
+    .participant:hover {
+      background: #1f2228;
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .participant.speaking {
+      border-color: var(--green);
+    }
+
+    .p-avatar-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      display: grid;
+      place-items: center;
+    }
+
+    .p-avatar-wrap::after {
+      content: "";
+      position: absolute;
+      inset: -5px;
+      border-radius: 50%;
+      border: 2px solid var(--green);
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+    }
+
+    @keyframes speakPulse {
+      0%, 100% { opacity: 0.45; transform: scale(1); }
+      50%      { opacity: 0.12; transform: scale(1.08); }
+    }
+
+    .participant.speaking .p-avatar-wrap::after {
+      animation: speakPulse 1.8s ease-in-out infinite;
+    }
+
+    .p-avatar {
+      position: relative;
+      z-index: 1;
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #252830;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .p-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .p-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .p-status {
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: color 0.18s var(--ease);
+    }
+
+    .participant.speaking .p-status {
+      color: var(--green);
+    }
+
+    /* Bottom Call Control Dock */
+    .call-dock-wrap {
+      padding: 16px 24px 24px;
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .call-dock {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: var(--radius-lg);
+      background: var(--bg-tile);
+      border: 1px solid var(--border);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .call-timer {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--green);
+      background: var(--green-soft);
+      padding: 6px 10px;
+      border-radius: var(--radius-sm);
+      display: none;
+    }
+
+    .call-timer.active {
+      display: inline-block;
+      animation: fadeIn 0.22s var(--ease);
+    }
+
+    .btn-call {
+      height: 40px;
+      padding: 0 22px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-call:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-call[data-active="true"] {
+      background: var(--red);
+    }
+
+    .btn-call[data-active="true"]:hover {
+      background: var(--red-hover);
+    }
+
+    /* =====================================================================
+       CHAT VIEW (#chat)
+       ===================================================================== */
+    .chat-log {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .message {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 9px 24px;
+      animation: fadeIn 0.22s var(--ease);
+      transition: background-color 0.14s var(--ease);
+    }
+
+    .message:hover {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .msg-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: #252830;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .msg-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .msg-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .msg-author {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .msg-time {
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+    }
+
+    .msg-text {
+      font-size: 13.5px;
+      color: #d6dae2;
+      word-break: break-word;
+      line-height: 1.5;
+    }
+
+    /* Clean Chat Composer */
+    .chat-composer-wrap {
+      padding: 12px 24px 18px;
+      flex-shrink: 0;
+    }
+
+    .chat-input {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: var(--radius-md);
+      background: var(--bg-tile);
+      border: 1px solid var(--border-strong);
+      transition: border-color 0.16s var(--ease);
+    }
+
+    .chat-input:focus-within {
+      border-color: var(--accent);
+    }
+
+    .chat-input input {
+      flex: 1;
+      padding: 7px 6px;
+      font-size: 13.5px;
+      color: var(--text-primary);
+    }
+
+    .chat-input input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .composer-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      display: grid;
+      place-items: center;
+    }
+
+    .composer-btn:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .composer-send {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .composer-send:hover {
+      background: var(--accent-hover);
+    }
+
+    /* =====================================================================
+       STATUS FOOTER
+       ===================================================================== */
+    .status {
+      grid-column: 1 / 3;
+      grid-row: 2 / 3;
+      padding: 0 16px;
+      background: var(--bg-sidebar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .volume-popover {
+      position: fixed;
+      z-index: 20;
+      width: 168px;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 7px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-md);
+      box-shadow: 0 10px 24px rgba(0,0,0,.35);
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+    .volume-popover input { grid-column: 1 / 3; width: 100%; accent-color: var(--accent); }
+    .volume-popover b { color: var(--text-primary); font-weight: 500; }
+    .settings-modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(0,0,0,.52); }
+    .settings-card { width: min(390px, calc(100vw - 32px)); padding: 18px; display: grid; gap: 13px; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: 0 16px 42px rgba(0,0,0,.45); }
+    .settings-card label { display: grid; gap: 6px; color: var(--text-secondary); font-size: 13px; }
+    .settings-card select { height: 34px; padding: 0 8px; color: var(--text-primary); background: var(--bg-tile); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); }
+    .settings-card input[type="range"] { accent-color: var(--accent); }
+    .settings-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-size: 15px; }
+    .settings-check { display: flex !important; grid-template-columns: auto 1fr; align-items: center; }
+    .file-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 240px; padding: 10px 12px; background: var(--bg-tile); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+    .file-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
+
+    @media (max-width: 780px) {
+      .app { grid-template-columns: 224px 1fr; }
+      .participant { width: 185px; height: 176px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">LAN-Call</div>
+      </div>
+
+      <div class="sidebar-body">
+        <button class="refresh-btn" id="refreshBtn" onclick="refreshRoom(this)">
+          <svg class="icon icon-sm sync-icon" viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+            <path d="M21 3v5h-5"/>
+          </svg>
+          <span>Aktualisieren</span>
+        </button>
+        <button class="refresh-btn" id="devButton" onclick="showLanCallDevPerson()">
+          <span>Dev-Testperson anzeigen</span>
+        </button>
+
+        <div>
+          <div class="section-label">Personen</div>
+          <div class="users">
+            <div class="user selected" onclick="selectUser(this)">
+              <span class="user-avatar-sm">
+                MB
+                <span class="user-dot"></span>
+              </span>
+              <span class="user-name">Mein Bruder</span>
+            </div>
+            <div class="user" onclick="selectUser(this)">
+              <span class="user-avatar-sm">
+                GP
+                <span class="user-dot"></span>
+              </span>
+              <span class="user-name">Gaming-PC</span>
+            </div>
+          </div>
+        </div>
+
+        <label class="filter-row" for="filter">
+          <span class="filter-label">Nebengeräusche filtern</span>
+          <span class="switch">
+            <input id="filter" type="checkbox" checked onchange="setStatus(this.checked ? 'Nebengeräusche werden gefiltert' : 'Filter ausgeschaltet')">
+            <span class="switch-track"></span>
+          </span>
+        </label>
+      </div>
+
+      <!-- Bottom Profile Dock -->
+      <div class="profile">
+        <div class="profile-top">
+          <div class="avatar-upload-wrap">
+            <input type="file" id="avatarInput" accept="image/*" hidden>
+            <button class="avatar-btn" id="avatarTrigger" title="Profilbild ändern">
+              <span id="sidebarAvatarInner">MP</span>
+              <span class="avatar-overlay" aria-hidden="true">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                  <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/>
+                  <circle cx="12" cy="13" r="3"/>
+                </svg>
+              </span>
+            </button>
+            <button class="avatar-reset" id="avatarReset" title="Bild entfernen" onclick="resetAvatar(event)">×</button>
+          </div>
+
+          <div class="profile-meta">
+            <label class="name-label" for="name">Dein Name</label>
+            <input id="name" type="text" value="Mein PC" oninput="syncDisplayName(this.value)">
+          </div>
+        </div>
+
+        <div class="profile-actions">
+          <button class="audio-btn" id="micBtn" onclick="toggleMic()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+            <span>Mikrofon</span>
+          </button>
+          <button class="audio-btn" id="spkBtn" onclick="toggleSpeaker()">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <span>Ton</span>
+          </button>
+          <button class="audio-btn" onclick="openLanCallSettings()" title="Audio-Einstellungen">⚙</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main">
+      <header class="topbar">
+        <nav class="tabs" id="tabs" data-active-index="0" role="tablist">
+          <span class="tab-indicator" aria-hidden="true"></span>
+          <button class="tab active" data-tab="voice" role="tab" aria-selected="true">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            </svg>
+            <span>Sprachchat</span>
+          </button>
+          <button class="tab" data-tab="chat" role="tab" aria-selected="false">
+            <svg class="icon icon-sm" viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+            </svg>
+            <span>Chat</span>
+          </button>
+        </nav>
+      </header>
+
+      <div class="views-wrap">
+        <!-- VOICE VIEW -->
+        <section id="voice" class="view active">
+          <div class="participants">
+            <div class="participant" id="localTile">
+              <div class="p-avatar-wrap">
+                <div class="p-avatar" id="voiceLocalAvatar">MP</div>
+              </div>
+              <div class="p-name" id="voiceLocalName">Du</div>
+              <div class="p-status" id="voiceLocalStatus">Spricht</div>
+            </div>
+
+            <div class="participant" onclick="toggleSpeakingDemo(this)">
+              <div class="p-avatar-wrap">
+                <div class="p-avatar">MB</div>
+              </div>
+              <div class="p-name">Mein Bruder</div>
+              <div class="p-status">Bereit</div>
+            </div>
+          </div>
+
+          <div class="call-dock-wrap">
+            <div class="call-dock">
+              <span class="call-timer" id="callTimer">00:00</span>
+              <button class="btn-call" id="callBtn" data-active="false" onclick="toggleCall(this)">
+                <svg class="icon icon-sm" viewBox="0 0 24 24">
+                  <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+                <span>Anrufen</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- CHAT VIEW -->
+        <section id="chat" class="view">
+          <div class="chat-log" id="chatLog">
+            <div class="message">
+              <div class="msg-avatar">MB</div>
+              <div class="msg-content">
+                <div class="msg-meta">
+                  <span class="msg-author">Mein Bruder</span>
+                  <span class="msg-time">18:42</span>
+                </div>
+                <div class="msg-text">Hallo! Ich höre dich gut.</div>
+              </div>
+            </div>
+            <div class="message" data-own="true">
+              <div class="msg-avatar own-msg-avatar">MP</div>
+              <div class="msg-content">
+                <div class="msg-meta">
+                  <span class="msg-author">Du</span>
+                  <span class="msg-time">18:43</span>
+                </div>
+                <div class="msg-text">Perfekt, lass uns reden.</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="chat-composer-wrap">
+            <div class="chat-input">
+              <button class="composer-btn" title="Datei anhängen" onclick="setStatus('Datei auswählen')">
+                <svg class="icon" viewBox="0 0 24 24">
+                  <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+                </svg>
+              </button>
+              <input id="chatInput" type="text" placeholder="Nachricht schreiben …" onkeydown="if(event.key==='Enter') sendMessage()">
+              <button class="composer-send" onclick="sendMessage()">
+                <span>Senden</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- SIMPLE STATUS BAR -->
+    <footer class="status" id="status">Bereit</footer>
+  </div>
+
+  <script>
+    const AVATAR_KEY = 'lan_call_avatar';
+    let currentAvatarDataUrl = null;
+    let micMuted = false;
+    let spkMuted = false;
+    let callTimerInterval = null;
+    let callSeconds = 0;
+
+    const ICONS = {
+      phone: `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
+      phoneOff: `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M10.68 13.31a16 16 0 0 0 3.41 2.6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7 2 2 0 0 1 1.72 2v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.42 19.42 0 0 1-3.33-2.67m-2.67-3.34a19.79 19.79 0 0 1-3.07-8.63A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91"/><line x1="22" x2="2" y1="2" y2="22"/></svg>`,
+      mic: `<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`,
+      micOff: `<svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="2" x2="22" y1="2" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" x2="12" y1="19" y2="22"/></svg>`,
+      spk: `<svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`,
+      spkOff: `<svg class="icon icon-sm" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" x2="16" y1="9" y2="15"/><line x1="16" x2="22" y1="9" y2="15"/></svg>`
+    };
+
+    function getInitials(name) {
+      const clean = (name || '').trim();
+      if (!clean) return 'DU';
+      const parts = clean.split(/\s+/);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return clean.slice(0, 2).toUpperCase();
+    }
+
+    function applyAvatar() {
+      const initials = getInitials(document.getElementById('name').value);
+      const html = currentAvatarDataUrl
+        ? `<img src="${currentAvatarDataUrl}" alt="Profilbild">`
+        : initials;
+
+      const sidebarInner = document.getElementById('sidebarAvatarInner');
+      if (sidebarInner) sidebarInner.innerHTML = html;
+
+      const voiceLocal = document.getElementById('voiceLocalAvatar');
+      if (voiceLocal) voiceLocal.innerHTML = html;
+
+      document.querySelectorAll('.own-msg-avatar').forEach(el => {
+        el.innerHTML = html;
+      });
+
+      const resetBtn = document.getElementById('avatarReset');
+      if (resetBtn) resetBtn.classList.toggle('visible', Boolean(currentAvatarDataUrl));
+    }
+
+    try {
+      const saved = localStorage.getItem(AVATAR_KEY);
+      if (saved) currentAvatarDataUrl = saved;
+    } catch (e) { /* ignore */ }
+
+    document.getElementById('avatarTrigger').addEventListener('click', () => {
+      document.getElementById('avatarInput').click();
+    });
+
+    document.getElementById('avatarInput').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        currentAvatarDataUrl = String(reader.result || '');
+        try { localStorage.setItem(AVATAR_KEY, currentAvatarDataUrl); } catch (err) { /* ignore */ }
+        applyAvatar();
+        setStatus('Profilbild gespeichert');
+      };
+      reader.readAsDataURL(file);
+      e.target.value = '';
+    });
+
+    function resetAvatar(event) {
+      event.stopPropagation();
+      currentAvatarDataUrl = null;
+      try { localStorage.removeItem(AVATAR_KEY); } catch (err) { /* ignore */ }
+      applyAvatar();
+      setStatus('Profilbild entfernt');
+    }
+
+    function syncDisplayName(val) {
+      const name = (val || '').trim() || 'Du';
+      document.getElementById('voiceLocalName').textContent = name;
+      if (!currentAvatarDataUrl) applyAvatar();
+    }
+
+    /* Tabs switching with sliding indicator */
+    const tabsWrap = document.getElementById('tabs');
+    const tabs = document.querySelectorAll('.tab');
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => {
+        tabsWrap.dataset.activeIndex = String(idx);
+        tabs.forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        document.getElementById(tab.dataset.tab).classList.add('active');
+      });
+    });
+
+    /* Existing global .exe bridge hooks */
+    function setStatus(text) {
+      document.getElementById('status').textContent = text;
+    }
+
+    function selectUser(el) {
+      document.querySelectorAll('.user').forEach(x => x.classList.remove('selected'));
+      el.classList.add('selected');
+      const nameEl = el.querySelector('.user-name');
+      const userName = nameEl ? nameEl.textContent.trim() : el.textContent.trim();
+      setStatus(userName + ' ausgewählt');
+    }
+
+    function refreshRoom(button) {
+      button.classList.remove('is-spinning');
+      void button.offsetWidth;
+      button.classList.add('is-spinning');
+      setStatus('Wird aktualisiert …');
+    }
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function toggleCall(button) {
+      const active = button.dataset.active === 'true';
+      const next = !active;
+      button.dataset.active = String(next);
+      button.innerHTML = next
+        ? `${ICONS.phoneOff}<span>Auflegen</span>`
+        : `${ICONS.phone}<span>Anrufen</span>`;
+
+      const timerEl = document.getElementById('callTimer');
+      if (next) {
+        callSeconds = 0;
+        timerEl.textContent = '00:00';
+        timerEl.classList.add('active');
+        clearInterval(callTimerInterval);
+        callTimerInterval = setInterval(() => {
+          callSeconds += 1;
+          timerEl.textContent = formatTimer(callSeconds);
+        }, 1000);
+        setStatus('Verbunden');
+      } else {
+        clearInterval(callTimerInterval);
+        timerEl.classList.remove('active');
+        setStatus('Aufgelegt');
+      }
+    }
+
+    function toggleMic() {
+      micMuted = !micMuted;
+      const btn = document.getElementById('micBtn');
+      const localTile = document.getElementById('localTile');
+      const localStatus = document.getElementById('voiceLocalStatus');
+
+      btn.classList.toggle('muted-state', micMuted);
+      btn.innerHTML = micMuted ? `${ICONS.micOff}<span>Stumm</span>` : `${ICONS.mic}<span>Mikrofon</span>`;
+
+      if (micMuted) localTile.classList.remove('speaking');
+      else localTile.classList.add('speaking');
+      localStatus.textContent = micMuted ? 'Stumm' : 'Spricht';
+      setStatus(micMuted ? 'Mikrofon aus' : 'Mikrofon an');
+    }
+
+    function toggleSpeaker() {
+      spkMuted = !spkMuted;
+      const btn = document.getElementById('spkBtn');
+      btn.classList.toggle('muted-state', spkMuted);
+      btn.innerHTML = spkMuted ? `${ICONS.spkOff}<span>Ton aus</span>` : `${ICONS.spk}<span>Ton</span>`;
+      setStatus(spkMuted ? 'Ton aus' : 'Ton an');
+    }
+
+    function toggleSpeakingDemo(tile) {
+      const isSpeaking = tile.classList.toggle('speaking');
+      const st = tile.querySelector('.p-status');
+      if (st) st.textContent = isSpeaking ? 'Spricht' : 'Bereit';
+    }
+
+    function sendMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const safe = text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      const now = new Date();
+      const time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const initials = getInitials(document.getElementById('name').value);
+      const avatarHtml = currentAvatarDataUrl
+        ? `<img src="${currentAvatarDataUrl}" alt="Profilbild">`
+        : initials;
+
+      const log = document.getElementById('chatLog');
+      log.insertAdjacentHTML(
+        'beforeend',
+        `<div class="message" data-own="true">
+          <div class="msg-avatar own-msg-avatar">${avatarHtml}</div>
+          <div class="msg-content">
+            <div class="msg-meta">
+              <span class="msg-author">Du</span>
+              <span class="msg-time">${time}</span>
+            </div>
+            <div class="msg-text">${safe}</div>
+          </div>
+        </div>`
+      );
+      log.scrollTop = log.scrollHeight;
+      input.value = '';
+      setStatus('Nachricht gesendet');
+    }
+
+    applyAvatar();
+  </script>
+  <!-- LAN-Call Java bridge: keeps this HTML design intact while routing controls to the Java backend. -->
+  <script>
+    window.initializeLanCallLive = function(displayName) {
+      const users = document.querySelector('.users'); if (users) users.innerHTML = '';
+      const log = document.getElementById('chatLog'); if (log) log.innerHTML = '';
+      const tiles = document.querySelector('.participants');
+      if (tiles) {
+        const local = document.getElementById('localTile');
+        tiles.innerHTML = '';
+        if (local) { tiles.appendChild(local); local.onclick = null; local.classList.remove('speaking'); const state = local.querySelector('.p-status'); if (state) state.textContent = 'Bereit'; }
+      }
+      const name = document.getElementById('name'); if (name) name.value = displayName || 'Mein PC';
+      if (typeof syncDisplayName === 'function') syncDisplayName(displayName || 'Mein PC');
+      setStatus('Suche nach LAN-Nutzern …');
+      const dock = document.querySelector('.call-dock-wrap'); if (dock) dock.style.display = 'none';
+    };
+    window.setLanCallTarget = function(id, name) {
+      const dock = document.querySelector('.call-dock-wrap'); if (dock) dock.style.display = id ? 'flex' : 'none';
+      if (id) setStatus(name + ' ausgewählt – Anruf möglich');
+    };
+    window.renderLanCallUsers = function(users) {
+      const list = document.querySelector('.users');
+      const tiles = document.querySelector('.participants');
+      if (!list) return;
+      list.innerHTML = '';
+      users.forEach((u, index) => {
+        const row = document.createElement('div');
+        row.className = 'user' + (index === 0 ? ' selected' : '');
+        row.dataset.peerId = u.id;
+        row.innerHTML = `<span class="user-avatar-sm">${u.initials}<span class="user-dot"></span></span><span class="user-name"></span>`;
+        row.querySelector('.user-name').textContent = u.name;
+        row.onclick = () => { document.querySelectorAll('.user').forEach(x => x.classList.remove('selected')); row.classList.add('selected'); window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name); showLanCallVolume(u.id, u.name, row); };
+        list.appendChild(row);
+      });
+      if (tiles && users.length) {
+        const local = document.getElementById('localTile');
+        tiles.innerHTML = '';
+        if (local) tiles.appendChild(local);
+        users.forEach(u => {
+          const tile = document.createElement('div');
+          tile.className = 'participant'; tile.dataset.peerId = u.id;
+          tile.innerHTML = `<div class="p-avatar-wrap"><div class="p-avatar">${u.initials}</div></div><div class="p-name"></div><div class="p-status">Bereit</div>`;
+          tile.querySelector('.p-name').textContent = u.name;
+          tile.onclick = () => { window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name); showLanCallVolume(u.id, u.name, tile); };
+          tiles.appendChild(tile);
+        });
+      }
+    };
+    window.markLanCallSpeaking = function(peerId) {
+      const local = peerId === 'local' || peerId === 'local-off';
+      const off = peerId.endsWith('-off');
+      const tile = local ? document.getElementById('localTile') : document.querySelector('.participant[data-peer-id="' + peerId.replace('-off','') + '"]');
+      if (!tile) return;
+      if (off) { tile.classList.remove('speaking'); const state = tile.querySelector('.p-status'); if (state) state.textContent = 'Bereit'; return; }
+      tile.classList.add('speaking');
+      const state = tile.querySelector('.p-status'); if (state) state.textContent = 'Spricht';
+      clearTimeout(tile._speakTimer);
+      tile._speakTimer = setTimeout(() => { tile.classList.remove('speaking'); if (state) state.textContent = 'Bereit'; }, 300);
+    };
+    window.showLanCallVolume = function(id, name, anchor) {
+      const old = document.querySelector('.volume-popover'); if (old) old.remove();
+      const pop = document.createElement('div'); pop.className = 'volume-popover';
+      pop.innerHTML = `<span></span><input type="range" min="0" max="100" value="100"><b>100%</b>`;
+      pop.querySelector('span').textContent = name;
+      const range = pop.querySelector('input'), value = pop.querySelector('b');
+      range.oninput = () => { value.textContent = range.value + '%'; if (window.lanCallBridge) window.lanCallBridge.setPeerVolume(id, Number(range.value) / 100); };
+      document.body.appendChild(pop); const r = anchor.getBoundingClientRect(); pop.style.left = Math.min(r.right + 8, window.innerWidth - 180) + 'px'; pop.style.top = Math.min(r.top, window.innerHeight - 80) + 'px';
+      setTimeout(() => document.addEventListener('click', function close(e){ if (!pop.contains(e.target) && e.target !== anchor) { pop.remove(); document.removeEventListener('click', close); } }), 0);
+    };
+    let lanPttEnabled = false;
+    const lanDevCode = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','KeyB','KeyA'];
+    let lanDevInput = [];
+    window.showLanCallDevPerson = function() {
+      if (document.querySelector('.user[data-peer-id="dev-test"]')) { setStatus('Dev-Testperson ist bereits aktiv'); return; }
+      const users = document.querySelector('.users');
+      const row = document.createElement('div'); row.className = 'user selected'; row.dataset.peerId = 'dev-test';
+      row.innerHTML = '<span class="user-avatar-sm">DT<span class="user-dot"></span></span><span class="user-name">Dev-Testperson</span>';
+      row.onclick = () => { document.querySelectorAll('.user').forEach(x => x.classList.remove('selected')); row.classList.add('selected'); setLanCallTarget('dev-test','Dev-Testperson'); setStatus('Dev-Testperson – UI-Testmodus'); };
+      users.appendChild(row);
+      const tiles = document.querySelector('.participants');
+      if (tiles) {
+        const tile = document.createElement('div'); tile.className = 'participant'; tile.dataset.peerId = 'dev-test';
+        tile.innerHTML = '<div class="p-avatar-wrap"><div class="p-avatar">DT</div></div><div class="p-name">Dev-Testperson</div><div class="p-status">UI-Test</div>';
+        tile.onclick = () => showLanCallVolume('dev-test', 'Dev-Testperson', tile);
+        tiles.appendChild(tile);
+      }
+      setStatus('Dev-Testperson aktiviert – UI-Testmodus');
+    };
+    window.addEventListener('keydown', e => {
+      const key = e.code || e.key;
+      lanDevInput.push(key); if (lanDevInput.length > lanDevCode.length) lanDevInput.shift();
+      if (lanDevInput.length === lanDevCode.length && lanDevInput.every((v,i) => v === lanDevCode[i])) { lanDevInput = []; showLanCallDevPerson(); }
+    }, true);
+    window.openLanCallSettings = function() {
+      const old = document.querySelector('.settings-modal'); if (old) { old.remove(); return; }
+      const devices = (window.lanCallBridge ? window.lanCallBridge.audioDevices() : '').split('\u001f').filter(Boolean);
+      const opts = '';
+      const modal = document.createElement('div'); modal.className = 'settings-modal';
+      modal.innerHTML = `<div class="settings-card"><div class="settings-head"><b>Audio-Einstellungen</b><button class="composer-btn">×</button></div><label>Mikrofon<select id="setMic">${opts}</select></label><label>Lautsprecher<select id="setSpk">${opts}</select></label><label class="settings-check"><input id="setPtt" type="checkbox"> Push-to-Talk (Leertaste gedrückt halten)</label><label>Empfindlichkeit <span id="thresholdValue">2%</span><input id="setThreshold" type="range" min="0.5" max="10" step="0.5" value="2"></label><small>Die Änderungen gelten für den nächsten Anruf.</small></div>`;
+      document.body.appendChild(modal);
+      const selects = [modal.querySelector('#setMic'), modal.querySelector('#setSpk')]; devices.forEach((d,i)=>selects.forEach(s=>{const o=document.createElement('option');o.textContent=d;o.value=d;s.appendChild(o);}));
+      modal.querySelector('.composer-btn').onclick=()=>modal.remove();
+      modal.querySelector('#setMic').onchange=e=>window.lanCallBridge.setMicDevice(e.target.value);
+      modal.querySelector('#setSpk').onchange=e=>window.lanCallBridge.setSpeakerDevice(e.target.value);
+      modal.querySelector('#setPtt').onchange=e=>{lanPttEnabled=e.target.checked;window.lanCallBridge.setPushToTalk(lanPttEnabled);};
+      modal.querySelector('#setThreshold').oninput=e=>{modal.querySelector('#thresholdValue').textContent=e.target.value+'%';window.lanCallBridge.setSpeechThreshold(Number(e.target.value)/100);};
+    };
+    document.addEventListener('keydown', e => { if(lanPttEnabled && e.code==='Space' && !e.repeat){e.preventDefault();window.lanCallBridge && window.lanCallBridge.setPttPressed(true);} });
+    document.addEventListener('keyup', e => { if(lanPttEnabled && e.code==='Space'){e.preventDefault();window.lanCallBridge && window.lanCallBridge.setPttPressed(false);} });
+    window.addLanCallMessage = function(author, text) {
+      const log = document.getElementById('chatLog');
+      if (!log) return;
+      const safe = String(text).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      const row = document.createElement('div'); row.className = 'message';
+      row.innerHTML = `<div class="msg-avatar">${getInitials(author)}</div><div class="msg-content"><div class="msg-meta"><span class="msg-author"></span><span class="msg-time"></span></div><div class="msg-text"></div></div>`;
+      row.querySelector('.msg-author').textContent = author; row.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); row.querySelector('.msg-text').innerHTML = safe;
+      log.appendChild(row); log.scrollTop = log.scrollHeight;
+    };
+    window.addLanCallFileCard = function(name, path) {
+      const log = document.getElementById('chatLog'); if (!log) return;
+      const card = document.createElement('div'); card.className = 'message file-message';
+      card.innerHTML = `<div class="msg-avatar">📎</div><div class="msg-content"><div class="msg-meta"><span class="msg-author"></span><span class="msg-time"></span></div><div class="file-card"><span class="file-name"></span><button class="composer-send">Öffnen</button></div></div>`;
+      card.querySelector('.msg-author').textContent = 'Datei'; card.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); card.querySelector('.file-name').textContent = name;
+      card.querySelector('button').onclick = () => window.lanCallBridge && window.lanCallBridge.openFile(path);
+      log.appendChild(card); log.scrollTop = log.scrollHeight;
+    };
+    window.showLanCallUpdate = function() {
+      const status = document.getElementById('status');
+      if (!status || status.dataset.updateShown === 'true') return;
+      status.dataset.updateShown = 'true'; status.textContent = 'Aktualisierung verfügbar – hier klicken'; status.style.color = 'var(--accent)'; status.style.cursor = 'pointer'; status.onclick = () => window.lanCallBridge && window.lanCallBridge.update();
+    };
+    const _toggleCall = window.toggleCall;
+    window.toggleCall = function(button) { _toggleCall(button); if (window.lanCallBridge) window.lanCallBridge.toggleCall(button.dataset.active === 'true'); };
+    const _toggleMic = window.toggleMic;
+    window.toggleMic = function() { _toggleMic(); if (window.lanCallBridge) window.lanCallBridge.setMuted(micMuted); };
+    const _toggleSpeaker = window.toggleSpeaker;
+    window.toggleSpeaker = function() { _toggleSpeaker(); if (window.lanCallBridge) window.lanCallBridge.setDeafened(spkMuted); };
+    const _toggleCallOriginal = window.refreshRoom;
+    window.refreshRoom = function(button) { _toggleCallOriginal(button); if (window.lanCallBridge) window.lanCallBridge.refresh(); };
+    const _syncName = window.syncDisplayName;
+    window.syncDisplayName = function(value) { _syncName(value); if (window.lanCallBridge) window.lanCallBridge.setName(value); };
+    const _sendMessage = window.sendMessage;
+    window.sendMessage = function() { const text = document.getElementById('chatInput').value.trim(); _sendMessage(); if (text && window.lanCallBridge) window.lanCallBridge.sendChat(text); };
+    document.getElementById('filter').addEventListener('change', e => { if (window.lanCallBridge) window.lanCallBridge.setFilter(e.target.checked); });
+    window.openLanCallFilePicker = function() {
+      if (!window.lanCallBridge) return;
+      if (!document.querySelector('.user.selected')) { setStatus('Bitte zuerst einen LAN-Nutzer auswählen'); return; }
+      let input = document.getElementById('lanCallFileInput');
+      if (!input) {
+        input = document.createElement('input'); input.type = 'file'; input.id = 'lanCallFileInput'; input.style.display = 'none'; document.body.appendChild(input);
+        input.addEventListener('change', () => {
+          const file = input.files && input.files[0]; if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => window.lanCallBridge.sendFileBase64(file.name, String(reader.result || ''));
+          reader.onerror = () => setStatus('Datei konnte nicht gelesen werden');
+          reader.readAsDataURL(file); input.value = '';
+        });
+      }
+      input.click();
+    };
+    document.querySelector('.composer-btn').addEventListener('click', e => { e.preventDefault(); openLanCallFilePicker(); });
+  </script>
+</body>
+</html>
+
