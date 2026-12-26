@@ -943,6 +943,10 @@
     .settings-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-size: 15px; }
     .settings-check { display: flex !important; grid-template-columns: auto 1fr; align-items: center; }
     .file-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 240px; padding: 10px 12px; background: var(--bg-tile); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+    .transfer-card { display: grid; gap: 7px; min-width: 260px; }
+    .transfer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .transfer-progress { width: 100%; height: 6px; accent-color: var(--accent); }
+    .transfer-meta { color: var(--text-muted); font-size: 11px; }
     .file-name { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); }
 
     @media (max-width: 780px) {
@@ -1484,6 +1488,30 @@
       card.querySelector('.msg-author').textContent = 'Datei'; card.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); card.querySelector('.file-name').textContent = name;
       card.querySelector('button').onclick = () => window.lanCallBridge && window.lanCallBridge.openFile(path);
       log.appendChild(card); log.scrollTop = log.scrollHeight;
+    };
+    const lanTransfers = new Map();
+    window.addLanCallTransfer = function(id, name, total) {
+      const log = document.getElementById('chatLog'); if (!log) return;
+      const card = document.createElement('div'); card.className = 'message file-message'; card.dataset.transferId = id;
+      card.innerHTML = `<div class="msg-avatar">📤</div><div class="msg-content"><div class="msg-meta"><span class="msg-author">Datei wird gesendet</span><span class="msg-time"></span></div><div class="file-card transfer-card"><div class="transfer-top"><span class="file-name"></span><button class="composer-send">Abbrechen</button></div><progress class="transfer-progress" max="100" value="0"></progress><span class="transfer-meta"></span></div></div>`;
+      card.querySelector('.file-name').textContent = name;
+      card.querySelector('.msg-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      card.querySelector('.transfer-meta').textContent = '0% · ' + formatBytes(total);
+      card.querySelector('button').onclick = () => { if (window.lanCallBridge) window.lanCallBridge.cancelFile(id); };
+      log.appendChild(card); log.scrollTop = log.scrollHeight; lanTransfers.set(id, card);
+    };
+    function formatBytes(bytes) { if (!bytes) return '0 B'; const units = ['B','KB','MB','GB']; const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024))); return (bytes / Math.pow(1024, i)).toFixed(i ? 1 : 0) + ' ' + units[i]; }
+    window.updateLanCallTransfer = function(id, done, total, finished, failed, cancelled) {
+      const card = lanTransfers.get(id); if (!card) return;
+      const progress = card.querySelector('.transfer-progress'); const meta = card.querySelector('.transfer-meta'); const button = card.querySelector('button');
+      const percent = total > 0 ? Math.min(100, Math.round(done * 100 / total)) : 0;
+      progress.value = percent; meta.textContent = percent + '% · ' + formatBytes(done) + ' / ' + formatBytes(total);
+      if (finished || failed || cancelled) {
+        button.textContent = finished ? 'Gesendet' : (cancelled ? 'Abgebrochen' : 'Fehler'); button.disabled = true;
+        card.querySelector('.msg-author').textContent = finished ? 'Datei gesendet' : (cancelled ? 'Übertragung abgebrochen' : 'Übertragung fehlgeschlagen');
+        if (finished) progress.value = 100;
+        lanTransfers.delete(id);
+      }
     };
     window.showLanCallUpdate = function() {
       const status = document.getElementById('status');
