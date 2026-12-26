@@ -1,0 +1,45 @@
+.root, .app-root { -fx-background-color: #16171a; -fx-font-family: "Segoe UI"; -fx-text-fill: #eceef2; }
+.sidebar { -fx-background-color: #111214; -fx-pref-width: 256; -fx-min-width: 224; -fx-padding: 0; }
+.sidebar-header { -fx-min-height: 54; -fx-pref-height: 54; -fx-padding: 0 18; -fx-alignment: center-left; -fx-border-color: transparent transparent #26282e transparent; -fx-border-width: 0 0 1 0; }
+.brand { -fx-font-size: 16px; -fx-font-weight: 600; -fx-text-fill: #eceef2; }
+.sidebar-body { -fx-padding: 16 14; -fx-spacing: 18; }
+.people-section { -fx-spacing: 8; }
+.section-label { -fx-font-size: 12px; -fx-font-weight: 500; -fx-text-fill: #6e7482; -fx-padding: 0 6; }
+.filter-row { -fx-padding: 8 6; -fx-alignment: center-left; -fx-spacing: 8; }
+.filter-row .label { -fx-text-fill: #a4abb8; -fx-font-size: 13px; }
+.text-field { -fx-background-color: transparent; -fx-text-fill: #eceef2; -fx-border-color: transparent; -fx-background-radius: 6; -fx-padding: 4 6; }
+.text-field:hover { -fx-background-color: #1b1d22; }
+.text-field:focused { -fx-background-color: #16171a; -fx-border-color: #343842; }
+.profile { -fx-padding: 14; -fx-spacing: 10; -fx-background-color: #0e0f11; -fx-border-color: #26282e transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+.profile .label { -fx-text-fill: #6e7482; -fx-font-size: 11px; }
+.button, .toggle-button { -fx-background-color: #1b1d22; -fx-border-color: #26282e; -fx-border-width: 1; -fx-border-radius: 6; -fx-background-radius: 6; -fx-text-fill: #a4abb8; -fx-padding: 8 12; -fx-cursor: hand; }
+.button:hover, .toggle-button:hover { -fx-background-color: #202329; -fx-border-color: #343842; -fx-text-fill: #eceef2; }
+.refresh-button { -fx-pref-height: 36; -fx-font-size: 13px; -fx-font-weight: 500; }
+.audio-button { -fx-pref-height: 34; -fx-max-width: Infinity; -fx-font-size: 12px; }
+.toggle-button:selected { -fx-background-color: #3a2024; -fx-border-color: #74353a; -fx-text-fill: #ef4444; }
+.primary-button { -fx-background-color: #3b82f6; -fx-border-color: #3b82f6; -fx-text-fill: white; -fx-font-weight: 500; }
+.primary-button:hover { -fx-background-color: #2f74e8; }
+.secondary-button { -fx-background-color: #1b1d22; }
+.user-row { -fx-min-height: 40; -fx-padding: 0 10; -fx-background-color: transparent; -fx-background-radius: 8; -fx-text-fill: #a4abb8; -fx-font-size: 13px; -fx-cursor: hand; }
+.user-row:hover { -fx-background-color: #1b1d22; -fx-text-fill: #eceef2; }
+.topbar { -fx-min-height: 54; -fx-padding: 0 20; -fx-background-color: #16171a; -fx-border-color: transparent transparent #26282e transparent; -fx-border-width: 0 0 1 0; }
+.update-button { -fx-background-color: #202d45; -fx-border-color: #3b82f6; -fx-text-fill: #70a7ff; -fx-background-radius: 999; -fx-border-radius: 999; -fx-padding: 7 12; }
+.update-button:hover { -fx-background-color: #2b3d5d; }
+.main-tabs { -fx-background-color: #16171a; -fx-tab-min-width: 112; }
+.main-tabs .tab-header-area { -fx-padding: 10 20 0; }
+.main-tabs .tab-header-background { -fx-background-color: #16171a; }
+.main-tabs .tab { -fx-background-color: #111214; -fx-border-color: #26282e; -fx-border-radius: 6; -fx-background-radius: 6; -fx-padding: 0 14; -fx-text-fill: #6e7482; }
+.main-tabs .tab:selected { -fx-background-color: #202329; -fx-border-color: #343842; -fx-text-fill: #eceef2; }
+.main-tabs .tab-label { -fx-text-fill: #6e7482; -fx-font-size: 13px; }
+.main-tabs .tab:selected .tab-label { -fx-text-fill: #eceef2; }
+.main-tabs .tab-content-area { -fx-background-color: #16171a; -fx-border-color: transparent; }
+.page-title { -fx-font-size: 16px; -fx-font-weight: 600; -fx-text-fill: #eceef2; }
+.muted, .status { -fx-text-fill: #6e7482; -fx-font-size: 12px; }
+.participant-grid { -fx-padding: 28; -fx-alignment: center; -fx-hgap: 18; -fx-vgap: 18; }
+.participant { -fx-background-color: #1b1d22; -fx-border-color: #26282e; -fx-border-radius: 12; -fx-background-radius: 12; -fx-pref-width: 220; -fx-pref-height: 196; -fx-alignment: center; -fx-text-fill: #eceef2; -fx-font-size: 14px; }
+.participant:hover { -fx-background-color: #1f2228; -fx-border-color: #343842; }
+.participant.speaking { -fx-border-color: #22c55e; -fx-border-width: 2; }
+.chat-log { -fx-control-inner-background: #16171a; -fx-background-color: #16171a; -fx-border-color: transparent; -fx-text-fill: #d6dae2; -fx-padding: 18 24; }
+.chat-log .content { -fx-background-color: #16171a; }
+.status { -fx-padding: 0 16; -fx-min-height: 28; -fx-background-color: #111214; -fx-border-color: #26282e transparent transparent transparent; -fx-border-width: 1 0 0 0; }
+
