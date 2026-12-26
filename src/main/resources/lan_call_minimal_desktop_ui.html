@@ -943,6 +943,8 @@
     .settings-head { display: flex; align-items: center; justify-content: space-between; color: var(--text-primary); font-size: 15px; }
     .settings-check { display: flex !important; grid-template-columns: auto 1fr; align-items: center; }
     .file-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 240px; padding: 10px 12px; background: var(--bg-tile); border: 1px solid var(--border-strong); border-radius: var(--radius-md); }
+    .user.offline, .participant.offline { opacity: .52; }
+    .user.offline .user-dot { background: var(--text-muted); }
     .transfer-card { display: grid; gap: 7px; min-width: 260px; }
     .transfer-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
     .transfer-progress { width: 100%; height: 6px; accent-color: var(--accent); }
@@ -1380,9 +1382,9 @@
       setStatus('Suche nach LAN-Nutzern …');
       const dock = document.querySelector('.call-dock-wrap'); if (dock) dock.style.display = 'none';
     };
-    window.setLanCallTarget = function(id, name) {
-      const dock = document.querySelector('.call-dock-wrap'); if (dock) dock.style.display = id ? 'flex' : 'none';
-      if (id) setStatus(name + ' ausgewählt – Anruf möglich');
+    window.setLanCallTarget = function(id, name, online) {
+      const dock = document.querySelector('.call-dock-wrap'); if (dock) dock.style.display = id && online !== false ? 'flex' : 'none';
+      if (id) setStatus(online === false ? name + ' offline – Nachrichten werden vorgemerkt' : name + ' ausgewählt – Anruf möglich');
     };
     window.renderLanCallUsers = function(users) {
       const list = document.querySelector('.users');
@@ -1391,11 +1393,12 @@
       list.innerHTML = '';
       users.forEach((u, index) => {
         const row = document.createElement('div');
-        row.className = 'user' + (index === 0 ? ' selected' : '');
+        row.className = 'user' + (index === 0 ? ' selected' : '') + (u.online === false ? ' offline' : '');
         row.dataset.peerId = u.id;
+        row.title = u.online === false ? 'Offline – Nachrichten werden beim nächsten Start gesendet' : 'Online';
         row.innerHTML = `<span class="user-avatar-sm">${u.initials}<span class="user-dot"></span></span><span class="user-name"></span>`;
         row.querySelector('.user-name').textContent = u.name;
-        row.onclick = () => { document.querySelectorAll('.user').forEach(x => x.classList.remove('selected')); row.classList.add('selected'); window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name); showLanCallVolume(u.id, u.name, row); };
+        row.onclick = () => { document.querySelectorAll('.user').forEach(x => x.classList.remove('selected')); row.classList.add('selected'); window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name, u.online !== false); showLanCallVolume(u.id, u.name, row); };
         list.appendChild(row);
       });
       if (tiles && users.length) {
@@ -1405,9 +1408,10 @@
         users.forEach(u => {
           const tile = document.createElement('div');
           tile.className = 'participant'; tile.dataset.peerId = u.id;
-          tile.innerHTML = `<div class="p-avatar-wrap"><div class="p-avatar">${u.initials}</div></div><div class="p-name"></div><div class="p-status">Bereit</div>`;
+          tile.innerHTML = `<div class="p-avatar-wrap"><div class="p-avatar">${u.initials}</div></div><div class="p-name"></div><div class="p-status">${u.online === false ? 'Offline' : 'Bereit'}</div>`;
           tile.querySelector('.p-name').textContent = u.name;
-          tile.onclick = () => { window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name); showLanCallVolume(u.id, u.name, tile); };
+          if (u.online === false) tile.classList.add('offline');
+          tile.onclick = () => { window.lanCallBridge.selectUser(u.id); window.setLanCallTarget(u.id, u.name, u.online !== false); showLanCallVolume(u.id, u.name, tile); };
           tiles.appendChild(tile);
         });
       }
