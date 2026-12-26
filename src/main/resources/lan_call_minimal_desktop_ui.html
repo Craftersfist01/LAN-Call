@@ -1306,10 +1306,9 @@
       btn.classList.toggle('muted-state', micMuted);
       btn.innerHTML = micMuted ? `${ICONS.micOff}<span>Stumm</span>` : `${ICONS.mic}<span>Mikrofon</span>`;
 
-      if (micMuted) localTile.classList.remove('speaking');
-      else localTile.classList.add('speaking');
-      localStatus.textContent = micMuted ? 'Stumm' : 'Spricht';
-      setStatus(micMuted ? 'Mikrofon aus' : 'Mikrofon an');
+      localTile.classList.remove('speaking');
+      localStatus.textContent = micMuted ? 'Stumm' : 'Bereit';
+      setStatus(micMuted ? 'Mikrofon aus' : 'Mikrofon an – Spricht nur bei erkannter Stimme');
     }
 
     function toggleSpeaker() {
@@ -1507,18 +1506,7 @@
     window.openLanCallFilePicker = function() {
       if (!window.lanCallBridge) return;
       if (!document.querySelector('.user.selected')) { setStatus('Bitte zuerst einen LAN-Nutzer auswählen'); return; }
-      let input = document.getElementById('lanCallFileInput');
-      if (!input) {
-        input = document.createElement('input'); input.type = 'file'; input.id = 'lanCallFileInput'; input.style.display = 'none'; document.body.appendChild(input);
-        input.addEventListener('change', () => {
-          const file = input.files && input.files[0]; if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => window.lanCallBridge.sendFileBase64(file.name, String(reader.result || ''));
-          reader.onerror = () => setStatus('Datei konnte nicht gelesen werden');
-          reader.readAsDataURL(file); input.value = '';
-        });
-      }
-      input.click();
+      window.lanCallBridge.chooseFile();
     };
     document.querySelector('.composer-btn').addEventListener('click', e => { e.preventDefault(); openLanCallFilePicker(); });
   </script>
