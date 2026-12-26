@@ -86,7 +86,7 @@ public final class LanCallApp extends Application {
         public void setPushToTalk(boolean value) { network.setPushToTalk(value); }
         public void setPttPressed(boolean value) { network.setPttPressed(value); }
         public void setSpeechThreshold(double value) { network.setSpeechThreshold(value); }
-        public void sendChat(String text) { network.sendChat(name, text); }
+        public void sendChat(String text) { network.sendChat(name, text, selectedPeerId); }
         public void chooseFile() {
             if (selectedPeerId == null) { setStatus("Bitte zuerst einen LAN-Nutzer auswählen"); return; }
             // Native Windows file picker, instead of a WebView/JavaFX chooser.
@@ -117,7 +117,7 @@ public final class LanCallApp extends Application {
         Platform.runLater(() -> {
             newerPeer = peers.stream().filter(p -> NetworkEngine.isNewer(p.version()))
                     .max(Comparator.comparing(NetworkEngine.Peer::version, NetworkEngine::compareVersion)).orElse(null);
-            String json = peers.stream().map(p -> "{\"id\":\"" + js(p.id()) + "\",\"name\":\"" + js(p.name()) + "\",\"initials\":\"" + js(initials(p.name())) + "\"}").reduce((a,b) -> a + "," + b).orElse("");
+            String json = peers.stream().map(p -> "{\"id\":\"" + js(p.id()) + "\",\"name\":\"" + js(p.name()) + "\",\"initials\":\"" + js(initials(p.name())) + "\",\"online\":" + p.online() + "}").reduce((a,b) -> a + "," + b).orElse("");
             runJs("window.renderLanCallUsers([" + json + "])" );
             if (newerPeer != null) runJs("window.showLanCallUpdate()" );
             setStatus(peers.isEmpty() ? "Bereit" : peers.size() + " LAN-Nutzer gefunden");
