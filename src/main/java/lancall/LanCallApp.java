@@ -71,8 +71,8 @@ public final class LanCallApp extends Application {
         });
     }
 
-    private final class Bridge {
-        public void refresh() { network.broadcastPresence(name); }
+    public final class Bridge {
+        public void refresh() { network.setDisplayName(name); }
         public void setName(String value) { name = value == null || value.trim().isEmpty() ? "Mein PC" : value.trim(); network.broadcastPresence(name); }
         public void selectUser(String id) { selectedPeerId = id; network.setCallTarget(id); }
         public void toggleCall(boolean active) { if (active != network.isCalling()) network.toggleCall(); }

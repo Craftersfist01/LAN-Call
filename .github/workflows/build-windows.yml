@@ -4,6 +4,8 @@ on:
   workflow_dispatch:
   push:
     branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
   build:
@@ -19,6 +21,21 @@ jobs:
       - name: Build app image
         shell: pwsh
         run: .\build.ps1
+      - name: Verify app image starts
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'dist/LAN-Call/LAN-Call.exe'
+          if (-not (Test-Path $exe)) { throw "Missing app image launcher: $exe" }
+          $stdout = Join-Path $env:RUNNER_TEMP 'lancall-start.stdout'
+          $stderr = Join-Path $env:RUNNER_TEMP 'lancall-start.stderr'
+          $process = Start-Process -FilePath $exe -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+          Start-Sleep -Seconds 8
+          $process.Refresh()
+          if ($process.HasExited) {
+            $details = Get-Content $stderr -ErrorAction SilentlyContinue
+            throw "LAN-Call exited during startup. $details"
+          }
+          Stop-Process -Id $process.Id -Force
       - name: Upload LAN-Call package
         uses: actions/upload-artifact@v4
         with:

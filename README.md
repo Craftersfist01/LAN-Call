@@ -1,28 +1,38 @@
 # LAN-Call
 
-LAN-Call ist eine Windows-Desktopanwendung für Sprachkommunikation, Chat und Dateiübertragungen im lokalen Netzwerk. Die Anwendung ist für direkte Verbindungen zwischen LAN-Call-Geräten ausgelegt; ein zentrales Konto ist nicht vorgesehen.
+LAN-Call ist eine Windows-Desktopanwendung für Sprachkommunikation, Chat und Dateiübertragungen im lokalen Netzwerk. Geräte verbinden sich direkt im LAN; ein zentrales Konto ist nicht vorgesehen.
 
-## Aktueller Stand
+## Stand im Repository
 
-Dieses Repository enthält eine JavaFX-Anwendung mit HTML/CSS-Oberfläche. Die Java-Bridge verbindet die Oberfläche mit LAN-Erkennung, Audio, Chat, Dateiübertragung und dem vorhandenen LAN-Update-Code.
+Der Quellstand in diesem Repository ist maßgeblich. Die JavaFX-Anwendung lädt die vorhandene HTML/CSS-Oberfläche und bindet sie an LAN-Erkennung, Opus-Sprache, Chat, Dateiübertragung und den vorhandenen LAN-Update-Code an.
 
-Der Quellstand in diesem Repository ist maßgeblich. Funktionen, die nur in anderen Arbeitskopien vorhanden sind, gelten hier nicht als veröffentlicht. Vor einer Vollversion müssen Quellstand, Abhängigkeiten und Build-Skript zusammengeführt und aufeinander abgestimmt werden.
+- LAN-Erkennung über UDP-Broadcast.
+- Sprachpakete mit Opus über UDP.
+- Chat über TCP bei ausgewähltem Online-Kontakt; Broadcast-Nachrichten verwenden UDP. Direkte TCP-Nachrichten werden bestätigt. Offline-Nachrichten werden lokal vorgemerkt und bei erneutem Kontakt zugestellt.
+- Dateiübertragung über TCP. Empfangene Dateien werden per SHA-256 geprüft; unvollständige Dateien bleiben als `.part` für einen erneuten Übertragungsversuch erhalten.
+- Der Update-Code tauscht die Anwendungs-JAR aus. Er aktualisiert kein vollständiges `jpackage`-App-Image samt Laufzeit.
+
+Diese Funktionen sind im Code vorhanden; die Tests für zwei Geräte und das Update-App-Image sind noch offen. Es wird keine Vollversion oder Release aus diesem Stand abgeleitet.
 
 ## Voraussetzungen
 
 - Windows 10 oder neuer, 64-Bit
-- JDK 25 mit `javac`, `jar` und `jpackage`
+- JDK 25 mit `javac`, `jar` und `jpackage` (nur für den Build)
 - PowerShell
-- Internetverbindung für den ersten Build, damit JavaFX geladen werden kann
+- Internetzugang für den ersten Build zum Abruf der festgelegten JavaFX- und Concentus-JARs
 
 ## Build unter Windows
 
+Im Repository-Ordner:
+
 ```powershell
 Set-ExecutionPolicy -Scope Process Bypass
-.\build.ps1
+.\\build.ps1
 ```
 
-Das Skript soll ein selbstständiges App-Image unter `dist\LAN-Call` erzeugen. Das App-Image ist kein signierter Installer. Vor der Weitergabe muss ein sauberer Build auf einem Windows-PC ohne Entwicklungsumgebung gestartet werden.
+Das Skript lädt JavaFX 25.0.1 und Concentus 1.0.2 mit festgelegten SHA-256-Prüfsummen. Eine abweichende oder beschädigte JAR führt zum Abbruch. Concentus wird beim Kompilieren über den Modulpfad aufgelöst und für die App im Classpath mitgeliefert; JavaFX-Module werden in die Laufzeit des App-Images aufgenommen.
+
+Das Ergebnis liegt unter `dist\\LAN-Call`; der Einstiegspunkt ist `dist\\LAN-Call\\LAN-Call.exe`. Es ist ein App-Image, kein Installer und nicht signiert. Der Windows-Workflow baut das App-Image, prüft den Start und lädt es als Actions-Artefakt hoch. Er veröffentlicht kein Release.
 
 ## Netzwerk
 
@@ -30,34 +40,35 @@ Das Skript soll ein selbstständiges App-Image unter `dist\LAN-Call` erzeugen. D
 | --- | --- | --- |
 | 49000 | LAN-Erkennung | UDP |
 | 49001 | Sprache | UDP |
-| 49002 | Chat | UDP |
+| 49002 | Chat und Chat-Broadcast | TCP und UDP |
 | 49003 | Dateien | TCP |
 | 49004 | Update-Austausch | TCP |
 
-Erlaube LAN-Call in der Windows-Firewall für private Netzwerke. Die genaue Firewallfreigabe hängt von der jeweiligen Windows-Konfiguration ab.
-
-## Projektstruktur
-
-- `src/main/java/lancall` – Java-Anwendung und Netzwerkfunktionen
-- `src/main/resources/lan_call_minimal_desktop_ui.html` – Oberfläche und Interaktionen
-- `src/main/resources/style.css` – JavaFX-CSS
-- `lib` – JavaFX- und weitere Build-Abhängigkeiten
-- `build.ps1` – Windows-Kompilierung und App-Image-Erstellung
+Erlaube LAN-Call in der Windows-Firewall für private Netzwerke. Ein Test der konkreten Firewallkonfiguration auf mehreren PCs steht noch aus.
 
 ## Lokale Daten
 
-Die Anwendung speichert gerätebezogene Einstellungen unter `%USERPROFILE%\.lancall`. Empfangene Dateien werden standardmäßig unter `%USERPROFILE%\Downloads\LAN-Call` abgelegt.
+- Offline-Nachrichten und Logs: `%USERPROFILE%\\.lancall\\outbox` und `%USERPROFILE%\\.lancall\\logs`
+- Empfangene Dateien: standardmäßig `%USERPROFILE%\\Downloads\\LAN-Call`
+- Geräte-ID und weitere Netzwerkpräferenzen: Java Preferences unter dem Windows-Benutzerkonto
 
-## Vor einer Vollversion
+## Abhängigkeiten und Lizenzen
 
-Der aktuelle Stand ist noch nicht als vollständig getestete Vollversion freigegeben. Vor einer öffentlichen Veröffentlichung sind mindestens diese Schritte erforderlich:
+- OpenJFX 25.0.1: GPLv2 mit Classpath Exception. Die Lizenztexte liegen unter `LICENSES/OPENJFX-LICENSE.txt` und `LICENSES/OPENJFX-ADDITIONAL_LICENSE_INFO.txt`.
+- Concentus 1.0.2: BSD-artige Lizenzbedingungen. Der vollständige Lizenztext liegt unter `LICENSES/CONCENTUS-LICENSE.txt`.
+- Die Abhängigkeitslizenzen liegen im Repository unter `LICENSES` und werden im App-Image unter `app/licenses` mitgeliefert. JDK-Lizenzhinweise befinden sich unter `runtime/legal`.
 
-1. Prüfen, dass `build.ps1`, `module-info.java` und alle benötigten JAR-Dateien im Repository zusammenpassen.
-2. App-Image und gegebenenfalls Installer auf einem sauberen Windows-System erstellen und starten.
-3. Zwei PCs im selben LAN testen: Erkennung, Sprache, Chat, Firewall und Dateiübertragung.
-4. Große und abgebrochene Dateiübertragungen sowie Offline-Nachrichten über Neustarts prüfen.
-5. Abhängigkeiten und deren Lizenztexte dokumentieren und beilegen.
-6. Versionsnummer, Änderungsnotizen und Prüfsumme festlegen.
-7. Erst nach den Tests ein GitHub Release mit den passenden Windows-Dateien veröffentlichen.
+## Tests und offene Punkte
 
-Es gibt derzeit keine Release-Zusage für Signierung, automatischen Rollback oder getestete Update-Installation über eine vollständige `jpackage`-App-Struktur.
+Der Workflow auf Windows baut das App-Image und prüft, dass der Launcher nach dem Start weiterläuft. Es gibt keine automatisierte Testsuite für Netzwerkkommunikation.
+
+Noch nicht ausgeführt und daher offen:
+
+1. Start auf einem sauberen Windows-PC außerhalb der Build-Umgebung.
+2. Zwei-PC-Test im selben LAN für Erkennung, Opus-Sprache, Chat und Bestätigungen.
+3. Große Datei, Abbruch und Wiederaufnahme.
+4. Offline-Nachrichten über Neustarts.
+5. Firewallfreigabe in privaten Netzwerken.
+6. Update-Austausch mit der tatsächlichen `jpackage`-Struktur.
+
+Bis diese Punkte geprüft sind, ist dieser Stand keine getestete Vollversion.
