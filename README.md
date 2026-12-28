@@ -32,7 +32,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 
 Das Skript lädt JavaFX 25.0.1 und Concentus 1.0.2 mit festgelegten SHA-256-Prüfsummen. Eine abweichende oder beschädigte JAR führt zum Abbruch. Concentus wird beim Kompilieren über den Modulpfad aufgelöst und für die App im Classpath mitgeliefert; JavaFX-Module werden in die Laufzeit des App-Images aufgenommen.
 
-Das Ergebnis liegt unter `dist\\LAN-Call`; der Einstiegspunkt ist `dist\\LAN-Call\\LAN-Call.exe`. Es ist ein App-Image, kein Installer und nicht signiert. Der Windows-Workflow baut das App-Image, prüft den Start und lädt es als Actions-Artefakt hoch. Er veröffentlicht kein Release.
+Das Ergebnis liegt unter `dist\\LAN-Call`; der Einstiegspunkt ist `dist\\LAN-Call\\LAN-Call.exe`. Es ist ein portables App-Image. Für einen Windows-Installer (MSI) kann zusätzlich ` .\build.ps1 -Installer ` ausgeführt werden; dafür wird WiX benötigt. Das MSI liegt in `dist\installer` und installiert LAN-Call für das aktuelle Windows-Benutzerkonto mit Startmenü- und Desktop-Verknüpfung. App-Image und MSI sind nicht signiert. Der Windows-Workflow prüft den App-Image-Start und die MSI-Installation und lädt beides als Actions-Artefakte hoch; er veröffentlicht kein Release. Das App-Icon ist für EXE, Fenster und Tray einheitlich.
 
 ## Netzwerk
 

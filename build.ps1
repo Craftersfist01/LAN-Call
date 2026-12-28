@@ -1,3 +1,5 @@
+param([switch]$Installer)
+
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $PSScriptRoot).Path
 $lib = Join-Path $root 'lib'
@@ -41,8 +43,18 @@ $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $appImage = Join-Path $dist 'LAN-Call'
 if (Test-Path $appImage) { Remove-Item $appImage -Recurse -Force }
-jpackage --type app-image --name LAN-Call --dest $dist --input $input --main-jar LAN-Call.jar --main-class lancall.LanCallApp --module-path $lib --add-modules javafx.controls,javafx.web,javafx.media,java.desktop,jdk.jsobject,java.prefs,java.logging --app-version 1.0 --vendor LAN-Call
+$icon = Join-Path $root 'src\main\resources\lancall-icon.ico'
+jpackage --type app-image --icon $icon --name LAN-Call --dest $dist --input $input --main-jar LAN-Call.jar --main-class lancall.LanCallApp --module-path $lib --add-modules javafx.controls,javafx.web,javafx.media,java.desktop,jdk.jsobject,java.prefs,java.logging --app-version 1.0 --vendor LAN-Call
 if ($LASTEXITCODE -ne 0) { throw "jpackage failed with exit code $LASTEXITCODE" }
 if (-not (Test-Path (Join-Path $appImage 'LAN-Call.exe'))) { throw 'LAN-Call.exe was not created' }
 Write-Host "Created $appImage\LAN-Call.exe"
 
+
+if ($Installer) {
+    $installerDir = Join-Path $dist 'installer'
+    if (Test-Path $installerDir) { Remove-Item $installerDir -Recurse -Force }
+    New-Item -ItemType Directory -Path $installerDir -Force | Out-Null
+    jpackage --type msi --name LAN-Call --app-image $appImage --dest $installerDir --app-version 1.0 --vendor LAN-Call --win-per-user-install --win-menu --win-shortcut --win-menu-group LAN-Call --win-upgrade-uuid 2305c36a-81cd-4ce8-92c7-f86a9c24daab
+    if ($LASTEXITCODE -ne 0) { throw "jpackage installer failed with exit code $LASTEXITCODE" }
+    if (-not (Get-ChildItem $installerDir -Filter '*.msi' -File)) { throw 'MSI was not created' }
+}

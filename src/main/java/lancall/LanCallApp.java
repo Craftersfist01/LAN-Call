@@ -46,6 +46,9 @@ public final class LanCallApp extends Application {
         startFocusListener(stage);
         mainStage = stage;
         stage.setTitle("LAN-Call");
+        try (InputStream icon=getClass().getResourceAsStream("/lancall-icon.png")) {
+            if(icon!=null)stage.getIcons().add(new javafx.scene.image.Image(icon));
+        } catch(IOException e){java.util.logging.Logger.getLogger(LanCallApp.class.getName()).log(java.util.logging.Level.WARNING,"App-Icon konnte nicht geladen werden",e);}
         stage.setMinWidth(760); stage.setMinHeight(520);
         stage.setWidth(950); stage.setHeight(620); stage.setResizable(true);
 
@@ -198,8 +201,12 @@ public final class LanCallApp extends Application {
         open.addActionListener(e -> Platform.runLater(() -> { stage.show(); stage.toFront(); stage.requestFocus(); }));
         exit.addActionListener(e -> Platform.runLater(() -> { network.close(); stopFocusListener(); releaseSingleInstance(); if (trayIcon != null) SystemTray.getSystemTray().remove(trayIcon); Platform.exit(); System.exit(0); }));
         menu.add(open); menu.addSeparator(); menu.add(exit);
-        BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
-        java.awt.Graphics2D g=image.createGraphics();g.setColor(new java.awt.Color(25,25,25));g.fillRoundRect(0,0,16,16,4,4);g.setColor(new java.awt.Color(255,98,0));g.fillRect(4,4,3,8);g.fillRect(9,4,3,8);g.dispose();
+        BufferedImage image;
+        try (InputStream icon=getClass().getResourceAsStream("/lancall-icon.png")) {
+            if(icon==null)return;
+            image=javax.imageio.ImageIO.read(icon);
+            if(image==null)return;
+        } catch(IOException e){return;}
         trayIcon = new TrayIcon(image, "LAN-Call", menu); trayIcon.setImageAutoSize(true);
         try { SystemTray.getSystemTray().add(trayIcon); } catch (AWTException ignored) { }
     }
