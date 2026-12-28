@@ -38,7 +38,7 @@ public class WebViewSmoke {
     }
     @Override public void start(Stage stage) {
         view=new WebView();engine=view.getEngine();engine.setOnError(e->System.err.println(e.getMessage()));
-        stage.setScene(new Scene(view,950,620));stage.show();
+        stage.setScene(new Scene(new javafx.scene.Group(view),950,620));stage.show();view.setManaged(false);view.resize(932,547);
         engine.getLoadWorker().stateProperty().addListener((o,old,state)->{
             if(state==Worker.State.FAILED){Platform.exit();return;}
             if(state==Worker.State.SUCCEEDED)Platform.runLater(()->{
@@ -64,12 +64,26 @@ public class WebViewSmoke {
         run("localStorage.clear()");
         window.call("initializeLanCallLive","Test-PC",true,false,.025,"192.168.1.1");
         JSObject peers=(JSObject)engine.executeScript("[]");
+        window.call("renderLanCallUsers",peers);
+        require("document.querySelectorAll('.hardware svg, .tabs svg, #settings svg, #refresh svg, #send svg').length===9");
+        require("document.querySelector('#mic').getAttribute('aria-pressed')==='true'");
+        require("document.querySelector('#volume').disabled && document.querySelector('#send').disabled");
+        require("document.querySelector('.brand').getBoundingClientRect().height<=40");
+        screenshot("broadcast");
+        view.resize(744,482);
+        require("innerWidth===744 && innerHeight===482");
+        require("document.querySelector('.control-body').scrollWidth<=document.querySelector('.control-body').clientWidth");
+        require("document.querySelector('#chatLog').clientHeight>=90");
+        screenshot("compact");
         JSObject a=(JSObject)engine.executeScript("({})");
         a.setMember("id","a");a.setMember("name","Werkstatt");a.setMember("online",true);a.setMember("address","192.168.1.2");peers.setSlot(0,a);
         window.call("renderLanCallUsers",peers);
         run("document.querySelector('[data-peer-id=a]').click()");
         if(!bridge.selected.equals("a"))throw new AssertionError("Java bridge selection");
         require("document.getElementById('targetName').textContent==='Werkstatt'");
+        require("document.querySelector('#volumeValue').getBoundingClientRect().bottom<=document.querySelector('#volume').getBoundingClientRect().top");
+        require("document.querySelector('#dial').getBoundingClientRect().right<=document.querySelector('#volume').getBoundingClientRect().left");
+        view.resize(950,620);
         run("document.getElementById('chatInput').value='Hallo'; document.getElementById('chatInput').dispatchEvent(new Event('input')); document.getElementById('send').click()");
         if(!bridge.text.equals("Hallo")||!bridge.conversation.equals("a"))throw new AssertionError("Java bridge chat");
         window.call("chatEvent","a",bridge.id,"","","delivered");
@@ -85,6 +99,7 @@ public class WebViewSmoke {
         if(bridge.calling)throw new AssertionError("Java bridge stop");
         window.call("callChanged",false);
         run("document.getElementById('mic').click()");
+        require("document.querySelector('#mic').getAttribute('aria-pressed')==='false' && getComputedStyle(document.querySelector('#mic .slash')).display!=='none'");
         if(!bridge.muted)throw new AssertionError("Java bridge mute");
         run("document.getElementById('settings').click()");
         require("document.getElementById('micDevice').value==='MIC' && document.getElementById('speakerDevice').value==='SPK'");
