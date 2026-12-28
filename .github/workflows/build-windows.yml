@@ -23,7 +23,17 @@ jobs:
         run: .\build.ps1
       - name: Test JavaFX WebView and Java bridge
         shell: pwsh
-        run: java --module-path lib --add-modules javafx.controls,javafx.web,jdk.jsobject tests/WebViewSmoke.java
+        run: |
+          New-Item -ItemType Directory -Force build/ui-test | Out-Null
+          javac --module-path lib --add-modules javafx.controls,javafx.web,jdk.jsobject -d build/ui-test tests/WebViewSmoke.java
+          if ($LASTEXITCODE -ne 0) { throw "WebView test compile failed" }
+          java --module-path lib --add-modules javafx.controls,javafx.web,jdk.jsobject -cp build/ui-test WebViewSmoke
+          if ($LASTEXITCODE -ne 0) { throw "WebView test failed" }
+      - name: Upload UI test previews
+        uses: actions/upload-artifact@v4
+        with:
+          name: LAN-Call-UI-previews
+          path: build/ui-preview
       - name: Verify app image starts
         shell: pwsh
         run: |

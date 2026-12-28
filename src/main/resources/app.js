@@ -3,7 +3,7 @@
   var $ = function(id){return document.getElementById(id);};
   var peers = [], selected = "", view = "chat", calling = false, started = 0, pendingCall = false;
   var muted = false, deafened = false, filter = true, ptt = false, pressed = false, threshold = 1.8;
-  var history = [], transfers = {}, unread = {}, activityTimers = {}, avatar = "", ready = false;
+  var history = [], transfers = {}, unread = {}, activityTimers = {}, drafts = {}, avatar = "", ready = false;
   var historyKey = "lan_call_conversations_v2";
   var lastPeerSignature = "";
   var stateLabels = {sending:"Wird gesendet",queued:"Vorgemerkt",pending:"Gesendet · Bestätigung offen",sent:"Gesendet · Broadcast",delivered:"Zugestellt",failed:"Nicht gesendet"};
@@ -60,7 +60,7 @@
   }
   function select(id){
     if(calling||pendingCall)return;
-    selected=id;unread[id]=0;led("rxLed",false);$("rxState").textContent="INAKTIV";
+    drafts[selected]=$("chatInput").value;selected=id;$("chatInput").value=drafts[id]||"";unread[id]=0;led("rxLed",false);$("rxState").textContent="INAKTIV";
     call("selectUser",[id==="legacy"?"":id]);if(view==="files"||id==="legacy"||(!id&&view==="voice"))view="chat";
     renderContacts();renderView();renderTarget();renderLog(true);renderAudio();
   }
@@ -81,7 +81,7 @@
     $("chatTab").setAttribute("aria-selected",String(view==="chat"));$("voiceTab").setAttribute("aria-selected",String(view==="voice"));
     $("files").setAttribute("aria-pressed",String(view==="files"));renderTarget();
   }
-  function switchView(v){view=v;if(v==="files")unread.files=0;if(v==="chat")unread[selected]=0;renderView();renderContacts();renderLog(true);renderFiles();renderAudio();}
+  function switchView(v){releasePtt();view=v;if(v==="files")unread.files=0;if(v==="chat")unread[selected]=0;renderView();renderContacts();renderLog(true);renderFiles();renderAudio();}
   function messageNode(m){
     var n=el("article","message"+(m.own?" own":""));var meta=el("div","msg-meta");meta.appendChild(el("strong","",m.own?"Du":m.name||"Unbekannt"));meta.appendChild(el("span","",m.time||""));n.appendChild(meta);n.appendChild(el("div","msg-text",m.text||""));
     if(m.state&&m.own)n.appendChild(el("div","msg-state",stateLabels[m.state]||m.state));return n;
@@ -106,7 +106,7 @@
   }
   function renderFiles(){var log=$("fileLog");log.textContent="";history.filter(function(m){return m.conversation==="files";}).forEach(function(m){log.appendChild(fileNode(m));});if(!log.childElementCount)log.appendChild(el("p","empty","Keine Dateien empfangen."));$("fileCount").textContent=String(history.filter(function(m){return m.conversation==="files";}).length);led("filesLed",!!unread.files);}
   function renderVoice(){
-    var active=calling||pendingCall;$("stopCall").hidden=!calling;
+    var active=calling||pendingCall;$("stopCall").hidden=!calling;$("pttHold").hidden=!calling||!ptt;
     $("voiceCall").disabled=!ready||pendingCall||(!calling&&!online());
     $("voiceCall").textContent=pendingCall?"Mikrofon wird geöffnet …":calling?"Übertragung beenden":"Übertragung starten";
     $("voiceCall").classList.toggle("active",calling);
@@ -132,12 +132,12 @@
     var next=Array.prototype.slice.call(users).map(function(u){return {id:String(u.id),name:String(u.name),online:!!u.online,address:String(u.address)};});
     var signature=JSON.stringify(next.slice().sort(function(a,b){return a.id.localeCompare(b.id);}));
     if(signature===lastPeerSignature)return;lastPeerSignature=signature;peers=next;
-    if(selected&&selected!=="legacy"&&!peer()&&!calling&&!pendingCall){selected="";call("selectUser",[""]);view="chat";}
+    if(selected&&selected!=="legacy"&&!peer()&&!calling&&!pendingCall){drafts[selected]=$("chatInput").value;selected="";$("chatInput").value=drafts[""]||"";call("selectUser",[""]);view="chat";}
     var count=peers.filter(function(p){return p.online;}).length;
     $("networkState").textContent=count+" online";led("networkLed",count>0);renderContacts();renderView();renderAudio();
   };
   window.showLanCallUpdate=function(version){$("update").hidden=!version;$("update").textContent=version?"Update "+version:"Update";};
-  window.callChanged=function(active){pendingCall=false;var was=calling;calling=!!active;if(calling&&!was)started=Date.now();if(!calling){started=0;releasePtt();}renderContacts();renderTarget();renderAudio();if(!$("settingsOverlay").hidden)$("micDevice").disabled=calling;};
+  window.callChanged=function(active){pendingCall=false;var was=calling;calling=!!active;if(calling&&!was){started=Date.now();if(view==="voice")$("voiceDisplay").focus();}if(!calling){started=0;releasePtt();}renderContacts();renderTarget();renderAudio();if(!$("settingsOverlay").hidden)$("micDevice").disabled=calling;};
   window.markLanCallSpeaking=function(id){
     var off=id.slice(-4)==="-off",who=off?id.slice(0,-4):id,local=who==="local";
     if(!local&&who!==selected)return;
@@ -180,7 +180,7 @@
     var text=$("chatInput").value.trim();if(!text||!ready||selected==="legacy")return;
     var id=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2);
     var m={kind:"message",conversation:selected,id:id,name:"Du",text:text,time:now(),own:true,state:"sending"};add(m);
-    if(call("sendChat",[text,selected,id],false)===false){m.state="failed";save();}else $("chatInput").value="";
+    if(call("sendChat",[text,selected,id],false)===false){m.state="failed";save();}else {$("chatInput").value="";drafts[selected]="";}
     renderTarget();renderLog(true);$("chatInput").focus();
   }
   $("composer").addEventListener("submit",function(e){e.preventDefault();send();});
@@ -190,13 +190,17 @@
   function closeSettings(){$("settingsOverlay").hidden=true;$("settings").focus();}
   $("settings").addEventListener("click",openSettings);$("closeSettings").addEventListener("click",closeSettings);$("doneSettings").addEventListener("click",closeSettings);
   $("micDevice").addEventListener("change",function(){call("setMicDevice",[this.value]);});$("speakerDevice").addEventListener("change",function(){call("setSpeakerDevice",[this.value]);});
-  $("ptt").addEventListener("change",function(){releasePtt();ptt=this.checked;call("setPushToTalk",[ptt]);renderAudio();});
+  $("ptt").addEventListener("change",function(){releasePtt();ptt=this.checked;call("setPushToTalk",[ptt]);renderAudio();renderVoice();});
   $("threshold").addEventListener("input",function(){threshold=Number(this.value);$("thresholdValue").textContent=threshold.toFixed(1)+"%";call("setSpeechThreshold",[threshold/100]);});
-  function releasePtt(){if(pressed){pressed=false;call("setPttPressed",[false]);}}
+  function engagePtt(){if(!pressed&&ptt&&calling){pressed=true;call("setPttPressed",[true]);$("pttHold").setAttribute("aria-pressed","true");$("pttHold").textContent="Senden · Loslassen zum Stoppen";}}
+  function releasePtt(){if(pressed){pressed=false;call("setPttPressed",[false]);$("pttHold").setAttribute("aria-pressed","false");$("pttHold").textContent="Gedrückt halten zum Sprechen";}}
+  $("pttHold").addEventListener("mousedown",function(e){e.preventDefault();engagePtt();});
+  document.addEventListener("mouseup",releasePtt);
+  $("pttHold").addEventListener("keydown",function(e){if(e.code==="Space"&&!e.repeat){e.preventDefault();engagePtt();}});
   document.addEventListener("keydown",function(e){
     if(e.key==="Escape"&&!$("settingsOverlay").hidden){closeSettings();return;}
     if(e.key==="Tab"&&!$("settingsOverlay").hidden){var items=$("settingsOverlay").querySelectorAll("button:not(:disabled),select:not(:disabled),input:not(:disabled)");if(e.shiftKey&&document.activeElement===items[0]){e.preventDefault();items[items.length-1].focus();}else if(!e.shiftKey&&document.activeElement===items[items.length-1]){e.preventDefault();items[0].focus();}}
-    var node=e.target;if(ptt&&calling&&e.code==="Space"&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(node.tagName)&&$("settingsOverlay").hidden){e.preventDefault();pressed=true;call("setPttPressed",[true]);}
+    var node=e.target;if(ptt&&calling&&e.code==="Space"&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(node.tagName)&&$("settingsOverlay").hidden){e.preventDefault();engagePtt();}
   });
   document.addEventListener("keyup",function(e){if(e.code==="Space"&&pressed){e.preventDefault();releasePtt();}});
   window.addEventListener("blur",releasePtt);document.addEventListener("visibilitychange",function(){if(document.hidden)releasePtt();});

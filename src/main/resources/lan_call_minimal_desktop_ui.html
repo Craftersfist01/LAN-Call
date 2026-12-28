@@ -34,11 +34,12 @@
       <div class="composer-note" id="composerNote"></div>
     </section>
     <section class="view" id="voiceView" role="tabpanel" aria-labelledby="voiceTab" hidden>
-      <div class="display voice-display">
+      <div class="display voice-display" id="voiceDisplay" tabindex="0">
         <div class="voice-heading"><span class="technical">SPRACHÜBERTRAGUNG</span><span id="duration" class="digits">00:00</span></div>
         <div class="voice-center"><span class="voice-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 24h4m4-8v16m6-24v32m6-35v38m6-31v24m6-15v6m4-3h4"/></svg></span><h3 id="voiceState">Bereit</h3><p id="voiceHint">Wähle einen Online-Kontakt.</p></div>
         <div class="activity"><div><span class="led" id="txLed"></span><span>MIKROFON</span><strong id="txState">INAKTIV</strong></div><div><span class="led" id="rxLed"></span><span>EMPFANG</span><strong id="rxState">INAKTIV</strong></div></div>
       </div>
+      <button id="pttHold" class="key" hidden>Gedrückt halten zum Sprechen</button>
       <button id="voiceCall" class="key primary call-key" disabled>Übertragung starten</button>
     </section>
     <section class="view" id="filesView" hidden aria-label="Empfangene Dateien"><div class="display log" id="fileLog"></div></section>
