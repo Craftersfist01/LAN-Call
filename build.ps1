@@ -26,8 +26,7 @@ New-Item -ItemType Directory -Path $classes -Force | Out-Null
 $javaFiles = Get-ChildItem (Join-Path $root 'src\main\java') -Recurse -Filter '*.java' | ForEach-Object FullName
 javac --module-path $lib --add-modules javafx.controls,javafx.web,jdk.jsobject,java.prefs,java.logging -d $classes $javaFiles
 if ($LASTEXITCODE -ne 0) { throw "javac failed with exit code $LASTEXITCODE" }
-Copy-Item (Join-Path $root 'src\main\resources\lan_call_minimal_desktop_ui.html') $classes -Force
-Copy-Item (Join-Path $root 'src\main\resources\style.css') $classes -Force
+Copy-Item (Join-Path $root 'src\main\resources\*') $classes -Recurse -Force
 $jar = Join-Path $root 'build\LAN-Call.jar'
 jar --create --file $jar --main-class lancall.LanCallApp -C $classes .
 if ($LASTEXITCODE -ne 0) { throw "jar failed with exit code $LASTEXITCODE" }

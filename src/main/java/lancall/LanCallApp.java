@@ -32,7 +32,9 @@ public final class LanCallApp extends Application {
     private WebEngine engine;
     private Stage mainStage;
     private boolean uiReady;
-    private String name = System.getProperty("user.name", "Mein PC");
+    private String name = network.displayName();
+    private final Bridge bridge = new Bridge(); // WebView bridge must be strongly reachable.
+    private final java.util.concurrent.ExecutorService chatExecutor = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r,"chat-send"); t.setDaemon(true); return t; });
     private String selectedPeerId;
     private NetworkEngine.Peer newerPeer;
     private boolean backgroundMode;
@@ -53,9 +55,10 @@ public final class LanCallApp extends Application {
         engine.getLoadWorker().stateProperty().addListener((obs, old, state) -> {
             if (state == Worker.State.SUCCEEDED) {
                 JSObject window = (JSObject) engine.executeScript("window");
-                window.setMember("lanCallBridge", new Bridge());
+                window.setMember("lanCallBridge", bridge);
                 uiReady = true;
-                engine.executeScript("window.initializeLanCallLive('" + js(name) + "')");
+                window.call("initializeLanCallLive", name, network.isFilter(), network.isPushToTalk(), network.threshold(), NetworkEngine.localIp());
+                network.setUiCallbacks(this::onChatEvent, active -> invoke("callChanged", active), () -> Platform.runLater(this::exitApplication));
                 network.start(this::onPeers, this::onChatPayload, this::onSpeaking, this::setStatus, this::onTransfer);
             }
         });
@@ -73,66 +76,101 @@ public final class LanCallApp extends Application {
 
     public final class Bridge {
         public void refresh() { network.setDisplayName(name); }
-        public void setName(String value) { name = value == null || value.trim().isEmpty() ? "Mein PC" : value.trim(); network.broadcastPresence(name); }
-        public void selectUser(String id) { selectedPeerId = id; network.setCallTarget(id); }
-        public void toggleCall(boolean active) { if (active != network.isCalling()) network.toggleCall(); }
+        public void setName(String value) {
+            name = value == null || value.trim().isEmpty() ? "Mein PC" : value.trim().replace("|","");
+            network.setDisplayName(name);
+        }
+        public void selectUser(String id) { selectedPeerId = id == null || id.isEmpty() ? null : id; network.setCallTarget(selectedPeerId); }
+        public void toggleCall(boolean active) { if (active != network.isCalling()) network.toggleCall(); else invoke("callChanged", network.isCalling()); }
         public void setMuted(boolean value) { network.setMuted(value); }
         public void setDeafened(boolean value) { network.setDeafened(value); }
         public void setFilter(boolean value) { network.setFilter(value); }
         public void setPeerVolume(String id, double value) { network.setPeerVolume(id, value); }
-        public String audioDevices() { return network.audioDevices(); }
+        public double peerVolume(String id) { return network.peerVolume(id); }
+        public String audioDevices(boolean input) { return network.audioDevices(input); }
+        public String micDevice() { return network.micDevice(); }
+        public String speakerDevice() { return network.speakerDevice(); }
         public void setMicDevice(String value) { network.setMicDevice(value); }
         public void setSpeakerDevice(String value) { network.setSpeakerDevice(value); }
         public void setPushToTalk(boolean value) { network.setPushToTalk(value); }
         public void setPttPressed(boolean value) { network.setPttPressed(value); }
         public void setSpeechThreshold(double value) { network.setSpeechThreshold(value); }
-        public void sendChat(String text) { network.sendChat(name, text, selectedPeerId); }
+        public void sendChat(String text, String conversation, String messageId) {
+            String target = conversation.isEmpty() ? null : conversation;
+            String sender = name;
+            chatExecutor.execute(() -> network.sendChat(sender, text, target, messageId));
+        }
+        public void chooseAvatar() {
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Profilbild auswählen");
+            chooser.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("Bilder","*.png","*.jpg","*.jpeg","*.gif"));
+            File file = chooser.showOpenDialog(mainStage);
+            if(file == null)return;
+            try {
+                if(file.length()>2_000_000){setStatus("Profilbild darf höchstens 2 MB groß sein");return;}
+                String extension=file.getName().toLowerCase(Locale.ROOT);
+                String mime=extension.endsWith(".png")?"image/png":extension.endsWith(".gif")?"image/gif":"image/jpeg";
+                invoke("avatarChanged","data:"+mime+";base64,"+Base64.getEncoder().encodeToString(Files.readAllBytes(file.toPath())));
+            } catch(IOException e){setStatus("Profilbild konnte nicht gelesen werden");}
+        }
         public void chooseFile() {
-            if (selectedPeerId == null) { setStatus("Bitte zuerst einen LAN-Nutzer auswählen"); return; }
-            // Native Windows file picker, instead of a WebView/JavaFX chooser.
-            java.awt.FileDialog chooser = new java.awt.FileDialog((java.awt.Frame) null, "Datei oder Medium auswählen", java.awt.FileDialog.LOAD);
-            chooser.setMultipleMode(false);
-            chooser.setVisible(true);
-            if (chooser.getFile() != null && chooser.getDirectory() != null) {
-                File file = new File(chooser.getDirectory(), chooser.getFile());
-                String transferId = network.sendFile(file, selectedPeerId, name);
-                if (transferId != null) runJs("window.addLanCallTransfer('" + js(transferId) + "','" + js(file.getName()) + "'," + file.length() + ")");
+            if(selectedPeerId == null){setStatus("Bitte zuerst einen Online-Kontakt auswählen");return;}
+            javafx.stage.FileChooser chooser = new javafx.stage.FileChooser();
+            chooser.setTitle("Datei auswählen");
+            File file=chooser.showOpenDialog(mainStage);
+            if(file!=null){
+                String target=selectedPeerId;
+                String transferId=network.sendFile(file,target,name);
+                if(transferId!=null) callJs("addLanCallTransfer",transferId,file.getName(),file.length(),target);
             }
         }
         public void cancelFile(String transferId) { network.cancelFile(transferId); }
-        public void sendFileBase64(String fileName, String dataUrl) {
-            if (selectedPeerId == null) { setStatus("Bitte zuerst einen LAN-Nutzer auswählen"); return; }
-            try {
-                int comma = dataUrl.indexOf(',');
-                String encoded = comma >= 0 ? dataUrl.substring(comma + 1) : dataUrl;
-                network.sendFileBytes(fileName, Base64.getDecoder().decode(encoded), selectedPeerId);
-                runJs("window.addLanCallFileCard('" + js(fileName) + "','Gesendet')");
-            } catch (Exception e) { setStatus("Datei konnte nicht gelesen werden"); }
+        public void openFile(String path) {
+            try { File file=new File(path);if(!file.isFile())throw new IOException("Datei fehlt");java.awt.Desktop.getDesktop().open(file); }
+            catch(Exception e){setStatus("Datei nicht verfügbar oder konnte nicht geöffnet werden");}
         }
-        public void openFile(String path) { try { java.awt.Desktop.getDesktop().open(new File(path)); } catch (Exception e) { setStatus("Datei konnte nicht geöffnet werden"); } }
-        public void update() { if (newerPeer != null) network.updateFromPeer(newerPeer); }
+        public void update() {
+            NetworkEngine.Peer peer=newerPeer;
+            if(peer==null||!peer.online()){setStatus("Update-Quelle nicht verfügbar");return;}
+            javafx.scene.control.Alert alert=new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION,
+                "Update von "+peer.name()+" ("+peer.version()+") übernehmen? Die JAR wird ohne Signaturprüfung ersetzt. Nur einer vertrauenswürdigen Quelle zustimmen.",
+                javafx.scene.control.ButtonType.OK,javafx.scene.control.ButtonType.CANCEL);
+            alert.initOwner(mainStage);
+            if(alert.showAndWait().orElse(javafx.scene.control.ButtonType.CANCEL)==javafx.scene.control.ButtonType.OK)network.updateFromPeer(peer);
+        }
     }
 
     private void onPeers(Collection<NetworkEngine.Peer> peers) {
+        List<NetworkEngine.Peer> snapshot=new ArrayList<>(peers);
         Platform.runLater(() -> {
-            newerPeer = peers.stream().filter(p -> NetworkEngine.isNewer(p.version()))
-                    .max(Comparator.comparing(NetworkEngine.Peer::version, NetworkEngine::compareVersion)).orElse(null);
-            String json = peers.stream().map(p -> "{\"id\":\"" + js(p.id()) + "\",\"name\":\"" + js(p.name()) + "\",\"initials\":\"" + js(initials(p.name())) + "\",\"online\":" + p.online() + "}").reduce((a,b) -> a + "," + b).orElse("");
-            runJs("window.renderLanCallUsers([" + json + "])" );
-            if (newerPeer != null) runJs("window.showLanCallUpdate()" );
-            setStatus(peers.isEmpty() ? "Bereit" : peers.size() + " LAN-Nutzer gefunden");
+            newerPeer=snapshot.stream().filter(p -> p.online()&&NetworkEngine.isNewer(p.version()))
+                .max(Comparator.comparing(NetworkEngine.Peer::version,NetworkEngine::compareVersion)).orElse(null);
+            JSObject array=(JSObject)engine.executeScript("[]");
+            for(int i=0;i<snapshot.size();i++){
+                NetworkEngine.Peer p=snapshot.get(i);
+                JSObject row=(JSObject)engine.executeScript("({})");
+                row.setMember("id",p.id());row.setMember("name",p.name());row.setMember("online",p.online());
+                row.setMember("address",p.address().getHostAddress());array.setSlot(i,row);
+            }
+            callJs("renderLanCallUsers",array);
+            callJs("showLanCallUpdate",newerPeer==null?"":newerPeer.version());
         });
     }
-
-    private void onChatPayload(String payload) { if(payload.startsWith("FILE|")){String[] x=payload.split("\\|",3);if(x.length==3)runJs("window.addLanCallFileCard('"+js(x[1])+"','"+js(x[2])+"')");return;} int i = payload.indexOf('|'); if (i >= 0) { String who=payload.substring(0,i), text=payload.substring(i+1); runJs("window.addLanCallMessage('" + js(who) + "','" + js(text) + "')"); if(backgroundMode) showTrayNotification(who, text); } }
-    private void onSpeaking(String id) { runJs("window.markLanCallSpeaking('" + js(id) + "')"); }
-    private void onTransfer(NetworkEngine.TransferProgress progress) {
-        runJs("window.updateLanCallTransfer('" + js(progress.id()) + "'," + progress.done() + "," + progress.total() + "," + progress.finished() + "," + progress.failed() + "," + progress.cancelled() + ")");
+    private void onChatEvent(NetworkEngine.ChatEvent event){
+        invoke("chatEvent",event.conversation(),event.messageId(),event.name(),event.text(),event.state());
+        if(backgroundMode&&event.state().equals("received"))showTrayNotification(event.name(),event.text());
     }
-    private void setStatus(String text) { runJs("setStatus('" + js(text) + "')"); }
-    private void runJs(String script) { if (uiReady) Platform.runLater(() -> { try { engine.executeScript(script); } catch (Exception ignored) { } }); }
-    private static String js(String value) { return value.replace("\\", "\\\\").replace("'", "\\'").replace("\r", " ").replace("\n", "\\n"); }
-    private static String initials(String value) { String[] p=value.trim().split("\\s+"); return p.length>1 ? (p[0].substring(0,1)+p[1].substring(0,1)).toUpperCase() : value.substring(0,Math.min(2,value.length())).toUpperCase(); }
+    private void onChatPayload(String payload){
+        if(payload.startsWith("FILE|")){String[] x=payload.split("\\|",3);if(x.length==3)invoke("addLanCallFileCard",x[1],x[2]);}
+    }
+    private void onSpeaking(String id){invoke("markLanCallSpeaking",id);}
+    private void onTransfer(NetworkEngine.TransferProgress p){invoke("updateLanCallTransfer",p.id(),p.done(),p.total(),p.finished(),p.failed(),p.cancelled());}
+    private void setStatus(String text){invoke("setStatus",text);}
+    private void invoke(String method,Object... args){if(uiReady)Platform.runLater(()->callJs(method,args));}
+    private void callJs(String method,Object... args){
+        try{((JSObject)engine.executeScript("window")).call(method,args);}
+        catch(Exception e){java.util.logging.Logger.getLogger(LanCallApp.class.getName()).log(java.util.logging.Level.WARNING,"UI callback "+method,e);}
+    }
 
     private static boolean acquireSingleInstance() { try { Path d=Paths.get(System.getProperty("user.home"),".lancall"); Files.createDirectories(d); instanceChannel=FileChannel.open(d.resolve("LAN-Call-v1.0.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE); instanceLock=instanceChannel.tryLock(); return instanceLock!=null; } catch (OverlappingFileLockException|IOException e) { return false; } }
     private static void releaseSingleInstance() { try { if(instanceLock!=null)instanceLock.release(); } catch(IOException ignored){} try{if(instanceChannel!=null)instanceChannel.close();}catch(IOException ignored){} }
@@ -143,6 +181,7 @@ public final class LanCallApp extends Application {
     private void showTrayNotification(String title, String message) { if (trayIcon != null) trayIcon.displayMessage("LAN-Call – " + title, message, TrayIcon.MessageType.INFO); }
 
     private void exitApplication() {
+        chatExecutor.shutdownNow();
         network.close();
         stopFocusListener();
         releaseSingleInstance();
@@ -160,6 +199,7 @@ public final class LanCallApp extends Application {
         exit.addActionListener(e -> Platform.runLater(() -> { network.close(); stopFocusListener(); releaseSingleInstance(); if (trayIcon != null) SystemTray.getSystemTray().remove(trayIcon); Platform.exit(); System.exit(0); }));
         menu.add(open); menu.addSeparator(); menu.add(exit);
         BufferedImage image = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D g=image.createGraphics();g.setColor(new java.awt.Color(25,25,25));g.fillRoundRect(0,0,16,16,4,4);g.setColor(new java.awt.Color(255,98,0));g.fillRect(4,4,3,8);g.fillRect(9,4,3,8);g.dispose();
         trayIcon = new TrayIcon(image, "LAN-Call", menu); trayIcon.setImageAutoSize(true);
         try { SystemTray.getSystemTray().add(trayIcon); } catch (AWTException ignored) { }
     }

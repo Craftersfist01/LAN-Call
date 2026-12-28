@@ -21,6 +21,9 @@ jobs:
       - name: Build app image
         shell: pwsh
         run: .\build.ps1
+      - name: Test JavaFX WebView and Java bridge
+        shell: pwsh
+        run: java --module-path lib --add-modules javafx.controls,javafx.web,jdk.jsobject tests/WebViewSmoke.java
       - name: Verify app image starts
         shell: pwsh
         run: |
