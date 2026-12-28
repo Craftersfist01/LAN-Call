@@ -56,7 +56,7 @@ Erlaube LAN-Call in der Windows-Firewall für private Netzwerke. Ein Test der ko
 
 - OpenJFX 25.0.1: GPLv2 mit Classpath Exception. Die Lizenztexte liegen unter `LICENSES/OPENJFX-LICENSE.txt` und `LICENSES/OPENJFX-ADDITIONAL_LICENSE_INFO.txt`.
 - Concentus 1.0.2: BSD-artige Lizenzbedingungen. Der vollständige Lizenztext liegt unter `LICENSES/CONCENTUS-LICENSE.txt`.
-- Die von `jpackage` gebündelten JDK-Lizenzhinweise befinden sich im erzeugten App-Image unter `runtime/legal`.
+- Die Abhängigkeitslizenzen liegen im Repository unter `LICENSES` und werden im App-Image unter `app/licenses` mitgeliefert. JDK-Lizenzhinweise befinden sich unter `runtime/legal`.
 
 ## Tests und offene Punkte
 
