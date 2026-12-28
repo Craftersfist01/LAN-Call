@@ -10,33 +10,33 @@
 <div class="shell">
   <header class="top">
     <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><h1>LAN-Call</h1></div>
-    <div class="top-state"><span class="led" id="networkLed"></span><span id="networkState">Netzwerk startet</span><span class="technical" id="ip"></span><button id="stopCall" class="key" hidden>Übertragung beenden</button><button id="update" class="key" hidden>Update</button><button class="key icon-key" id="settings" title="Einstellungen" aria-label="Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 2h4l.6 2.6 2 .9 2.4-1.3 2.2 3.6-2 1.9.3 2.3-.3 2.3 2 1.9-2.2 3.6-2.4-1.3-2 .9L14 22h-4l-.6-2.6-2-.9L5 19.8l-2.2-3.6 2-1.9-.3-2.3.3-2.3-2-1.9L5 4.2l2.4 1.3 2-.9Z M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0"/></svg></button></div>
+    <div class="top-state"><span class="led" id="networkLed"></span><span id="networkState">Netzwerk startet</span><span class="technical" id="ip"></span><button id="stopCall" class="key" hidden>Übertragung beenden</button><button id="update" class="key" hidden>Update</button><button class="key icon-key" id="settings" title="Einstellungen" aria-label="Einstellungen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M22 12h-3M5 12H2M19.1 4.9 17 7M19.1 19.1 17 17M4.9 19.1 7 17M4.9 4.9 7 7"/></svg></button></div>
   </header>
   <aside class="side panel">
-    <div class="section-head"><h2>Kontakte</h2><button class="key icon-key" id="refresh" title="LAN-Präsenz erneut senden" aria-label="LAN-Präsenz erneut senden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5M20 10a8.3 8.3 0 0 0-15-3M4 14a8.3 8.3 0 0 0 15 3"/></svg></button></div>
+    <div class="section-head"><h2>Kontakte</h2><button class="key icon-key" id="refresh" title="LAN-Präsenz erneut senden" aria-label="LAN-Präsenz erneut senden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3v6h-6M3 21v-6h6M4.5 9a8 8 0 0 1 13.9-3.3L21 9M19.5 15a8 8 0 0 1-13.9 3.3L3 15"/></svg></button></div>
     <div class="contacts" id="contacts"></div>
     <div class="local">
       <button class="avatar" id="avatar" aria-label="Profilbild ändern" title="Profilbild ändern">PC</button>
       <div class="local-info"><label for="name">Gerätename</label><input id="name" maxlength="64" autocomplete="off" value="Mein PC"></div>
-      <button class="key icon-key" id="removeAvatar" hidden title="Profilbild entfernen" aria-label="Profilbild entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      <button class="key icon-key" id="removeAvatar" hidden title="Profilbild entfernen" aria-label="Profilbild entfernen"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/></svg></button>
     </div>
   </aside>
   <main class="panel workspace">
     <div class="target">
       <div class="target-info"><h2 id="targetName">Alle Geräte</h2><span id="targetDetail" class="muted">Nachrichten im lokalen Netzwerk</span></div>
       <div class="tabs" role="tablist" aria-label="Ansicht">
-        <button class="key" id="chatTab" role="tab" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 4h14q2 0 2 2v10q0 2-2 2H9l-6 4V6q0-2 2-2ZM8 9h8M8 13h5"/></svg>Chat</button><button class="key" id="voiceTab" role="tab" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4"/></svg>Sprache</button>
+        <button class="key" id="chatTab" role="tab" aria-selected="true"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/><path d="M8 9h8M8 13h5"/></svg>Chat</button><button class="key" id="voiceTab" role="tab" aria-selected="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 10v4M7 6v12M12 3v18M17 6v12M22 10v4"/></svg>Sprache</button>
       </div>
     </div>
     <section class="view" id="chatView" role="tabpanel" aria-labelledby="chatTab">
       <div id="chatLog" class="display log" role="log" aria-label="Chatverlauf"></div>
-      <form class="composer" id="composer"><button class="key icon-key" type="button" id="attach" title="Datei senden" aria-label="Datei senden"><svg viewBox="0 0 24 24"><path d="M21 11 12 20a6 6 0 0 1-8-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8"/></svg></button><textarea id="chatInput" rows="1" maxlength="4000" placeholder="Nachricht schreiben …" aria-label="Nachricht"></textarea><button class="key primary" id="send" type="submit" disabled>Senden<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 3l18 9-18 9 2-9ZM5 12h16"/></svg></button></form>
+      <form class="composer" id="composer"><button class="key icon-key" type="button" id="attach" title="Datei senden" aria-label="Datei senden"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21.4 11 12.2 20.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg></button><textarea id="chatInput" rows="1" maxlength="4000" placeholder="Nachricht schreiben …" aria-label="Nachricht"></textarea><button class="key primary" id="send" type="submit" disabled>Senden<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4Z"/></svg></button></form>
       <div class="composer-note" id="composerNote"></div>
     </section>
     <section class="view" id="voiceView" role="tabpanel" aria-labelledby="voiceTab" hidden>
       <div class="display voice-display" id="voiceDisplay" tabindex="0">
         <div class="voice-heading"><span class="technical">SPRACHÜBERTRAGUNG</span><span id="duration" class="digits">00:00</span></div>
-        <div class="voice-center"><span class="voice-symbol" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M4 24h4m4-8v16m6-24v32m6-35v38m6-31v24m6-15v6m4-3h4"/></svg></span><h3 id="voiceState">Bereit</h3><p id="voiceHint">Wähle einen Online-Kontakt.</p></div>
+        <div class="voice-center"><span class="voice-symbol" aria-hidden="true"><svg aria-hidden="true" viewBox="0 0 48 48"><path d="M4 22v4M10 18v12M16 14v20M22 8v32M28 14v20M34 18v12M40 22v4"/></svg></span><h3 id="voiceState">Bereit</h3><p id="voiceHint">Wähle einen Online-Kontakt.</p></div>
         <div class="activity"><div><span class="led" id="txLed"></span><span>MIKROFON</span><strong id="txState">INAKTIV</strong></div><div><span class="led" id="rxLed"></span><span>EMPFANG</span><strong id="rxState">INAKTIV</strong></div></div>
       </div>
       <button id="pttHold" class="key" hidden>Gedrückt halten zum Sprechen</button>
@@ -47,11 +47,11 @@
   <section class="control panel" aria-label="Audiosteuerung">
     <div class="section-head control-head"><h2>Audio</h2><span class="technical" id="audioMode">SPRACHMODUS</span></div>
     <div class="control-body">
-      <button class="key hardware" id="mic" aria-pressed="true"><span class="led" id="micLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 6a4 4 0 0 1 8 0v5a4 4 0 0 1-8 0ZM5 11a7 7 0 0 0 14 0m-7 0v4m-3 0h6"/><path class="slash" d="M3 3l18 18"/></svg><span>Mikrofon</span><strong id="micLabel">AN</strong></button>
-      <button class="key hardware" id="speaker" aria-pressed="true"><span class="led" id="speakerLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.3 9.3 0 0 1 0 13"/><path class="slash" d="M3 3l18 18"/></svg><span>Lautsprecher</span><strong id="speakerLabel">AN</strong></button>
+      <button class="key hardware" id="mic" aria-pressed="true"><span class="led" id="micLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3ZM5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-3 0h6"/><path class="slash" d="M3 3l18 18"/></svg><span>Mikrofon</span><strong id="micLabel">AN</strong></button>
+      <button class="key hardware" id="speaker" aria-pressed="true"><span class="led" id="speakerLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="slash" d="M3 3l18 18"/></svg><span>Lautsprecher</span><strong id="speakerLabel">AN</strong></button>
       <div class="volume"><label for="volume">Kontaktlautstärke</label><div class="dial-face" id="dial" aria-hidden="true" title="Ziehen zum Einstellen der Kontaktlautstärke"><i id="dialNeedle"></i></div><output id="volumeValue" for="volume">—</output><input id="volume" type="range" min="0" max="100" step="1" value="100" disabled></div>
-      <button class="key hardware" id="filter" aria-pressed="true"><span class="led" id="filterLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3M11 7a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M18 17a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0"/></svg><span>Filter</span><strong id="filterLabel">AN</strong></button>
-      <button class="key hardware" id="files"><span class="led" id="filesLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2ZM12 10v7m-3-3 3 3 3-3"/></svg><span>Dateien</span><strong id="fileCount">0</strong></button>
+      <button class="key hardware" id="filter" aria-pressed="true"><span class="led" id="filterLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2.3"/><circle cx="15" cy="17" r="2.3"/></svg><span>Filter</span><strong id="filterLabel">AN</strong></button>
+      <button class="key hardware" id="files"><span class="led" id="filesLed"></span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2Z"/><path d="M12 10v6m-3-3 3 3 3-3"/></svg><span>Dateien</span><strong id="fileCount">0</strong></button>
     </div>
   </section>
   <footer class="footer"><span id="status" role="status">Bereit</span><span class="technical">OPUS / LAN</span></footer>
@@ -67,7 +67,7 @@
     <button class="key primary" id="doneSettings">Fertig</button>
   </section>
 </div>
-<template id="networkIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3h8v6H8zM3 16h6v5H3zM15 16h6v5h-6zM12 9v4m-6 3v-3h12v3"/></svg></template>
+<template id="networkIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="6" rx="1"/><rect x="2" y="15" width="6" height="6" rx="1"/><rect x="16" y="15" width="6" height="6" rx="1"/><path d="M12 9v4M5 15v-2h14v2"/></svg></template>
 <script src="app.js"></script>
 </body>
 </html>
