@@ -19,7 +19,9 @@ foreach ($dependency in $dependencies) {
     $actual = (Get-FileHash $target -Algorithm SHA256).Hash
     if ($actual -ne $dependency.Sha256) { throw "SHA-256 mismatch for $($dependency.Name): $actual" }
 }
-$classes = Join-Path $root 'build\classes'
+$build = Join-Path $root 'build'
+if (Test-Path $build) { Remove-Item $build -Recurse -Force }
+$classes = Join-Path $build 'classes'
 New-Item -ItemType Directory -Path $classes -Force | Out-Null
 $javaFiles = Get-ChildItem (Join-Path $root 'src\main\java') -Recurse -Filter '*.java' | ForEach-Object FullName
 javac --module-path $lib --add-modules javafx.controls,javafx.web,jdk.jsobject,java.prefs,java.logging -d $classes $javaFiles
