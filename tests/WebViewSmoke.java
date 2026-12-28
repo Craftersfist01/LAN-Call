@@ -58,7 +58,22 @@ public class WebViewSmoke {
         java.nio.file.Files.createDirectories(Path.of("build/ui-preview"));
         javax.imageio.ImageIO.write(output,"png",Path.of("build/ui-preview",name+".png").toFile());
     }
+    // WebKit adopts the new bounds on a later JavaFX pulse.
+    private void resizeView(int width, int height) {
+        view.resize(width,height);
+        String matches="innerWidth==="+width+" && innerHeight==="+height;
+        for(int i=0;i<30 && !Boolean.TRUE.equals(engine.executeScript(matches));i++){
+            Object key=new Object();
+            var delay=new javafx.animation.PauseTransition(javafx.util.Duration.millis(50));
+            delay.setOnFinished(event->Platform.exitNestedEventLoop(key,null));
+            delay.play();
+            Platform.enterNestedEventLoop(key);
+        }
+        System.out.println("WebView size "+engine.executeScript("innerWidth+' x '+innerHeight"));
+        require(matches);
+    }
     private void test() throws Exception {
+        resizeView(932,547);
         JSObject window=(JSObject)engine.executeScript("window");
         window.setMember("lanCallBridge",bridge);
         run("localStorage.clear()");
@@ -70,8 +85,7 @@ public class WebViewSmoke {
         require("document.querySelector('#volume').disabled && document.querySelector('#send').disabled");
         require("document.querySelector('.brand').getBoundingClientRect().height<=40");
         screenshot("broadcast");
-        view.resize(744,482);
-        require("innerWidth===744 && innerHeight===482");
+        resizeView(744,482);
         require("document.querySelector('.control-body').scrollWidth<=document.querySelector('.control-body').clientWidth");
         require("document.querySelector('#chatLog').clientHeight>=90");
         screenshot("compact");
@@ -83,7 +97,7 @@ public class WebViewSmoke {
         require("document.getElementById('targetName').textContent==='Werkstatt'");
         require("document.querySelector('#volumeValue').getBoundingClientRect().bottom<=document.querySelector('#volume').getBoundingClientRect().top");
         require("document.querySelector('#dial').getBoundingClientRect().right<=document.querySelector('#volume').getBoundingClientRect().left");
-        view.resize(950,620);
+        resizeView(950,620);
         run("document.getElementById('chatInput').value='Hallo'; document.getElementById('chatInput').dispatchEvent(new Event('input')); document.getElementById('send').click()");
         if(!bridge.text.equals("Hallo")||!bridge.conversation.equals("a"))throw new AssertionError("Java bridge chat");
         window.call("chatEvent","a",bridge.id,"","","delivered");
