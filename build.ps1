@@ -33,6 +33,9 @@ $input = Join-Path $root 'build\package-input'
 New-Item -ItemType Directory -Path $input -Force | Out-Null
 Copy-Item $jar $input -Force
 Copy-Item (Join-Path $lib 'concentus-1.0.2.jar') $input -Force
+$licenseInput = Join-Path $input 'licenses'
+New-Item -ItemType Directory -Path $licenseInput -Force | Out-Null
+Get-ChildItem (Join-Path $root 'LICENSES') -File | Copy-Item -Destination $licenseInput -Force
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Path $dist -Force | Out-Null
 $appImage = Join-Path $dist 'LAN-Call'
