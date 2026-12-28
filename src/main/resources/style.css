@@ -10,7 +10,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
 button,input,textarea,select{border-radius:4px}
 svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 h1,h2,h3,p{margin:0}
-h2{font-size:15px;font-weight:600}
+h2{font-size:16px;font-weight:700}
 h3{font-size:25px;letter-spacing:-.7px}
 label,.muted{color:#b6b5b1}
 .technical,.digits,.hardware strong,.activity,.volume output{font:12px var(--mono);letter-spacing:.025em}
@@ -43,7 +43,7 @@ label,.muted{color:#b6b5b1}
 .contact[aria-pressed=true]{background:#252525;border-color:#494949;border-left:3px solid var(--orange);padding-left:5px;box-shadow:inset 0 1px #303030}
 .contact-icon{display:grid;place-items:center;background:#101010;border:1px solid #343434;width:32px;height:32px;border-radius:4px;color:#c5c3be;font:12px var(--mono);flex-shrink:0}
 .contact-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
-.contact-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.contact-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .contact-detail{color:#b6b5b1;font:12px var(--mono)}
 .empty{color:#b6b5b1;font-size:13px;padding:12px 6px;line-height:1.5}
 .local{border-top:1px solid #363636;background:#141414;display:flex;align-items:center;gap:8px;padding:10px}

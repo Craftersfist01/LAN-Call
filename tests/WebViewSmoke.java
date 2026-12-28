@@ -52,22 +52,27 @@ public class WebViewSmoke {
     private void run(String script){engine.executeScript(script);}
     private void require(String script){Object answer=engine.executeScript(script);if(!Boolean.TRUE.equals(answer))throw new AssertionError(script+" -> "+answer);}
     private void screenshot(String name) throws Exception {
+        // The DOM changes before WebKit has repainted its backing texture.
+        waitForPaint(250);
         javafx.scene.image.WritableImage image=view.snapshot(null,null);
         java.awt.image.BufferedImage output=new java.awt.image.BufferedImage((int)image.getWidth(),(int)image.getHeight(),java.awt.image.BufferedImage.TYPE_INT_ARGB);
         image.getPixelReader().getPixels(0,0,(int)image.getWidth(),(int)image.getHeight(),javafx.scene.image.PixelFormat.getIntArgbInstance(),((java.awt.image.DataBufferInt)output.getRaster().getDataBuffer()).getData(),0,(int)image.getWidth());
         java.nio.file.Files.createDirectories(Path.of("build/ui-preview"));
         javax.imageio.ImageIO.write(output,"png",Path.of("build/ui-preview",name+".png").toFile());
     }
+    private void waitForPaint(int milliseconds) {
+        Object key=new Object();
+        var delay=new javafx.animation.PauseTransition(javafx.util.Duration.millis(milliseconds));
+        delay.setOnFinished(event->Platform.exitNestedEventLoop(key,null));
+        delay.play();
+        Platform.enterNestedEventLoop(key);
+    }
     // WebKit adopts the new bounds on a later JavaFX pulse.
     private void resizeView(int width, int height) {
         view.resize(width,height);
         String matches="innerWidth==="+width+" && innerHeight==="+height;
         for(int i=0;i<30 && !Boolean.TRUE.equals(engine.executeScript(matches));i++){
-            Object key=new Object();
-            var delay=new javafx.animation.PauseTransition(javafx.util.Duration.millis(50));
-            delay.setOnFinished(event->Platform.exitNestedEventLoop(key,null));
-            delay.play();
-            Platform.enterNestedEventLoop(key);
+            waitForPaint(50);
         }
         System.out.println("WebView size "+engine.executeScript("innerWidth+' x '+innerHeight"));
         require(matches);

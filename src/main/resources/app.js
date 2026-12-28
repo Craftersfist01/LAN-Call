@@ -53,7 +53,7 @@
     list.textContent="";
     list.appendChild(makeContact("","Alle Geräte","Rundnachricht",false,"LAN"));
     if(history.some(function(m){return m.conversation==="legacy";}))list.appendChild(makeContact("legacy","Alter Verlauf","Nicht zugeordnet",false,"ALT"));
-    if(!peers.length)list.appendChild(el("p","empty",ready?"Keine weiteren Geräte im LAN.":"Anwendung wird gestartet …"));
+    if(!peers.length)list.appendChild(el("p","empty",ready?"Keine Kontakte gefunden.":"Anwendung wird gestartet …"));
     peers.slice().sort(function(a,b){return Number(b.online)-Number(a.online)||a.name.localeCompare(b.name)||a.id.localeCompare(b.id);}).forEach(function(p){
       list.appendChild(makeContact(p.id,p.name,p.online?"Online · "+p.address:"Offline",p.online,initials(p.name)));
     });
@@ -210,5 +210,5 @@
   document.addEventListener("keyup",function(e){if(e.code==="Space"&&pressed){e.preventDefault();releasePtt();}});
   window.addEventListener("blur",releasePtt);document.addEventListener("visibilitychange",function(){if(document.hidden)releasePtt();});
   setInterval(function(){if(calling&&started){var s=Math.floor((Date.now()-started)/1000);$("duration").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+("0"+s%60).slice(-2);}},250);
-  renderContacts();renderView();renderLog(true);renderFiles();
+  renderContacts();renderView();renderLog(true);renderFiles();renderAudio();
 })();
